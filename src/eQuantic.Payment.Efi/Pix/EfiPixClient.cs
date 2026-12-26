@@ -25,4 +25,7 @@ public class EfiPixClient(HttpClient httpClient, EfiTokenProvider tokenProvider)
 
     public Task<ApiResult<EfiPixDevolucao>> CreateRefundAsync(string endToEndId, string refundId, EfiPixDevolucaoRequest request, CancellationToken cancellationToken = default)
         => SendAuthedAsync<EfiPixDevolucao>(HttpMethod.Put, $"v2/pix/{endToEndId}/devolucao/{refundId}", request, cancellationToken);
+
+    public Task<ApiResult<EfiPixDevolucao>> GetRefundAsync(string endToEndId, string refundId, CancellationToken cancellationToken = default)
+        => SendAuthedAsync<EfiPixDevolucao>(HttpMethod.Get, $"v2/pix/{endToEndId}/devolucao/{refundId}", null, cancellationToken);
 }

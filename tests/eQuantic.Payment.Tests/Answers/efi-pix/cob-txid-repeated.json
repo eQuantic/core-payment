@@ -1,0 +1,9 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-pix/cobrancas-imediatas",
+  "status": 409,
+  "call": "create",
+  "body": {
+    "nome": "txid_duplicado",
+    "mensagem": "Campo txid informado já foi utilizado em outra cobrança"
+  }
+}

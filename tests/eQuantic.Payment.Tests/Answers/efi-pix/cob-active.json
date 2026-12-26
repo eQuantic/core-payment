@@ -1,0 +1,25 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-pix/cobrancas-imediatas",
+  "status": 200,
+  "call": "read",
+  "body": {
+    "status": "ATIVA",
+    "calendario": {
+      "criacao": "2020-09-09T20:15:00.358Z",
+      "expiracao": "3600"
+    },
+    "location": "pix.example.com/qr/9d36b84f-c70b-478f-b95c-12729b90ca25",
+    "txid": "7978c0c97ea847e78e8849634473c1f1",
+    "revisao": 1,
+    "devedor": {
+      "cnpj": "12345678000195",
+      "nome": "Empresa de Serviços SA"
+    },
+    "valor": {
+      "original": "567.89"
+    },
+    "chave": "a1f4102e-a446-4a57-bcce-6fa48899c1d1",
+    "solicitacaoPagador": "Informe o número ou identificador do pedido.",
+    "pixCopiaECola": "00020101021226830014BR.GOV.BCB.PIX2561qrcodespix.sejaefi.com.br/v2/41e0badf811a4ce6ad8a80b306821fce5204000053000065802BR5905EFISA6008SAOPAULO60070503***61040000"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-pix/cobrancas-imediatas",
+  "status": 400,
+  "call": "read",
+  "body": {
+    "nome": "cobranca_nao_encontrada",
+    "mensagem": "Nenhuma cobrança encontrada para o txid informado"
+  }
+}

@@ -154,7 +154,8 @@ raw body kept for auditing has it redacted. Hand it to the customer's page, and 
 What moves money (create, capture, cancel and refund) takes an `IdempotencyKey`, so a retry after a timeout
 is answered with the first result instead of charging twice. Use one key per operation, derived from your own
 id for the attempt and the operation (`attempt-42:create`, `attempt-42:refund`), and reuse it only to retry
-that same request: a gateway refuses a key reused with other parameters. Set `AttemptedAt` with the key, to
+that same request: a gateway refuses a key reused with other parameters, with its own code or, on Efí's Pix API,
+with `idempotency_key_reused` (`ReusedIdempotencyKey.Code`). Set `AttemptedAt` with the key, to
 the moment of the first try, and send it again with every retry, so what counts from the moment of the request
 (a Pix expiry, a boleto's days) comes out the same; left out, each call counts from its own moment. Keep the
 key to 64 characters, Adyen's limit. The table below says what each gateway gets. A customer's creation takes
@@ -171,7 +172,7 @@ a key too (`CustomerRequest.IdempotencyKey`): Stripe sends it, and the other gat
 | `eQuantic.Payment.Cielo` | Cielo | none sent |
 | `eQuantic.Payment.Adyen` | Adyen | `Idempotency-Key`, the caller's or a fresh one |
 | `eQuantic.Payment.Asaas` | Asaas | none sent |
-| `eQuantic.Payment.Efi` | Efí (Gerencianet) | none sent |
+| `eQuantic.Payment.Efi` | Efí (Gerencianet) | Pix: the charge's `txid` and the refund's id, made from the caller's key, or random without one. Cobranças: none sent |
 
 Stripe's requests are checked against the schema Stripe publishes, and in its test mode. The other gateways are
 checked against their documentation only, not against their sandboxes.
