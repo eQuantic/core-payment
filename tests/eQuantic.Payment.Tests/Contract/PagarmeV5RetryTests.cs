@@ -250,6 +250,34 @@ public class PagarmeV5RetryTests() : GatewayTest("pagarme@v5")
         AssertRefused(response, Reused, "capture");
     }
 
+    /// <summary>With no amount the whole charge is asked for, and the key of a part of it did less.</summary>
+    [Fact]
+    public async Task The_whole_asked_under_the_key_of_a_part_is_refused()
+    {
+        Gateway.On("DELETE", Charge, PartlyRefunded(500)).On("POST", $"{Charge}/capture", Captured.With("paid_amount", 3000));
+
+        AssertRefused(await Provider.Refunds.CreateAsync(new RefundRequest { ChargeId = Id, IdempotencyKey = Key }), Reused, "refund");
+        AssertRefused(await Provider.Charges.CancelAsync(new CancelRequest { ChargeId = Id, IdempotencyKey = Key }), Reused, "request");
+        AssertRefused(await Provider.Charges.CaptureAsync(new CaptureRequest { ChargeId = Id, IdempotencyKey = Key }), Reused, "capture");
+    }
+
+    [Theory]
+    [InlineData(15000L, 15000L)]
+    [InlineData(3000L, 3000L)] // captured in part, and all of that given back
+    [InlineData(16000L, 15000L)] // a boleto paid for more than its charge
+    [InlineData(null, 15000L)] // authorized and never captured
+    [InlineData(null, null)]
+    public async Task The_whole_given_back_is_never_taken_for_a_part(long? paid, long? canceled)
+    {
+        Gateway.On("DELETE", Charge, Canceled.With("paid_amount", paid).With("canceled_amount", canceled));
+
+        var refund = await Provider.Refunds.CreateAsync(new RefundRequest { ChargeId = Id, IdempotencyKey = Key });
+        var cancel = await Provider.Charges.CancelAsync(new CancelRequest { ChargeId = Id, IdempotencyKey = Key });
+
+        Assert.True(refund.Success, refund.Error?.Message);
+        Assert.True(cancel.Success, cancel.Error?.Message);
+    }
+
     /// <summary>What was canceled is the total of the charge, so an earlier refund shows in it, and one still running may not.</summary>
     [Theory]
     [InlineData("partial_refunded", 500L, PaymentStatus.Refunded)]

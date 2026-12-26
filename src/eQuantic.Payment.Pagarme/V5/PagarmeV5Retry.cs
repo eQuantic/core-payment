@@ -29,12 +29,13 @@ internal static class PagarmeV5Retry
     public static PaymentResponse<Charge>? RefusalOfCapture(ProviderInfo info, string? idempotencyKey, string chargeId, Money? amount, ApiResult<V5ChargeResponse> result)
         => Refusal<Charge, V5ChargeResponse>(info, idempotencyKey, result, made =>
             IsAnotherCharge(chargeId, made) ? "request"
-            : IsLess(made.PaidAmount, amount) ? "capture"
+            : IsLess(made.PaidAmount, amount?.AmountInCents ?? made.Amount) ? "capture"
             : null);
 
     /// <summary>The failure a cancel is answered with because of its key, or null when there is none.</summary>
     public static PaymentResponse<Charge>? RefusalOfCancel(ProviderInfo info, string? idempotencyKey, string chargeId, ApiResult<V5ChargeResponse> result)
-        => Refusal<Charge, V5ChargeResponse>(info, idempotencyKey, result, made => IsAnotherCharge(chargeId, made) ? "request" : null);
+        => Refusal<Charge, V5ChargeResponse>(info, idempotencyKey, result, made =>
+            IsAnotherCharge(chargeId, made) || (IsFinished(made) && IsLess(made.CanceledAmount, Whole(made))) ? "request" : null);
 
     /// <summary>The failure a refund is answered with because of its key, or null when there is none.</summary>
     public static PaymentResponse<Refund>? RefusalOfRefund(ProviderInfo info, string? idempotencyKey, string chargeId, Money? amount, ApiResult<V5ChargeResponse> result)
@@ -42,7 +43,7 @@ internal static class PagarmeV5Retry
             IsAnotherCharge(chargeId, made) ? "request"
 
             // Until a refund is finished, what was canceled may be only what earlier ones canceled.
-            : IsFinished(made) && IsLess(made.CanceledAmount, amount) ? "refund"
+            : IsFinished(made) && IsLess(made.CanceledAmount, amount?.AmountInCents ?? Whole(made)) ? "refund"
             : null);
 
     private static PaymentResponse<T>? Refusal<T, TMade>(ProviderInfo info, string? idempotencyKey, ApiResult<TMade> result, Func<TMade, string?> madeAnother)
@@ -84,7 +85,13 @@ internal static class PagarmeV5Retry
     private static bool IsFinished(V5ChargeResponse made)
         => PagarmeStatusMapper.RefundFromV5(made.Status, made.LastTransaction?.Status) == PaymentStatus.Refunded;
 
-    private static bool IsLess(long? made, Money? asked) => made > 0 && made < asked?.AmountInCents;
+    /// <summary>
+    /// What a cancel or a refund with no amount gives back: the charge, or what was captured of it. A boleto can be paid for
+    /// more than its charge.
+    /// </summary>
+    private static long Whole(V5ChargeResponse made) => made.PaidAmount is > 0 and { } paid ? Math.Min(paid, made.Amount) : made.Amount;
+
+    private static bool IsLess(long? made, long asked) => made > 0 && made < asked;
 
     /// <summary>Whether both are given and are not the same text. Pagar.me's own reference writes <c>pix</c> and <c>Pix</c>.</summary>
     private static bool AreOther(string? made, string? asked)
