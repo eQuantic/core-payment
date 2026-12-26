@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.7.0](https://github.com/eQuantic/core-payment/compare/v1.6.0...v1.7.0) (2026-12-26)
+
+### Features
+
+* the same call means the same thing on every gateway ([f0a76af](https://github.com/eQuantic/core-payment/commit/f0a76af11f9f34f8c203cf4d8696e47b88605902))
+
 ## [1.6.0](https://github.com/eQuantic/core-payment/compare/v1.5.0...v1.6.0) (2026-11-05)
 
 ### Features
