@@ -29,20 +29,22 @@ public static class StripeServiceCollectionExtensions
         var baseUrl = options.BaseUrl ?? StripeDefaults.BaseUrl;
         var stripeVersion = StripeDefaults.StripeVersionHeader(options.Version);
 
-        builder.Services.AddHttpClient(StripeDefaults.HttpClientName, http =>
-        {
-            http.BaseAddress = new Uri(baseUrl);
-            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
-            http.DefaultRequestHeaders.Add("Stripe-Version", stripeVersion);
-            http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        });
+        // Every registration shares this client's name, and configuring it here would add up: two versions registered
+        // side by side would each send both versions, and the key registered last. Each provider sets its own below.
+        builder.Services.AddHttpClient(StripeDefaults.HttpClientName);
 
         var info = new ProviderInfo(StripeDefaults.ProviderName, StripeDefaults.VersionString(options.Version));
         return builder.AddProvider(info, sp =>
         {
             var httpFactory = sp.GetRequiredService<IHttpClientFactory>();
             var mappers = sp.GetRequiredService<IMapperFactory>();
-            var client = new StripeClientV1(httpFactory.CreateClient(StripeDefaults.HttpClientName));
+            var http = httpFactory.CreateClient(StripeDefaults.HttpClientName);
+            http.BaseAddress ??= new Uri(baseUrl);
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.ApiKey);
+            http.DefaultRequestHeaders.Add("Stripe-Version", stripeVersion);
+            http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+            var client = new StripeClientV1(http);
             var clock = sp.GetService<TimeProvider>() ?? TimeProvider.System;
             return new StripeProviderV1(client, options.Version, mappers, options.WebhookSecret, options.WebhookTolerance, clock);
         }, asDefault);

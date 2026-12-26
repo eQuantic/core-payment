@@ -15,14 +15,15 @@ public sealed class MercadoPagoOrderRefundMapper : IMapper<MercadoPagoOrderRespo
             return null;
         }
 
-        var refund = source.Transactions?.Refunds?.FirstOrDefault();
+        // An order lists every refund it had: the last one is the one just made.
+        var refund = source.Transactions?.Refunds?.LastOrDefault();
         return new Refund
         {
             Id = refund?.Id ?? source.Id,
             ChargeId = source.Id,
             Amount = Money.FromDecimal(MercadoPagoOrderWire.ParseAmount(refund?.Amount ?? source.TotalPaidAmount)),
-            Status = MercadoPagoStatusMapper.FromOrders(refund?.Status ?? source.Status, source.StatusDetail),
-            ProviderStatus = refund?.Status ?? source.StatusDetail ?? source.Status,
+            Status = MercadoPagoStatusMapper.RefundFromOrders(refund?.Status ?? source.Status),
+            ProviderStatus = refund?.Status ?? source.Status,
             CreatedAt = source.LastUpdatedDate,
         };
     }

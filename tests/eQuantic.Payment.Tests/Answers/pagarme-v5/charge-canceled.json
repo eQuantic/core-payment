@@ -1,0 +1,73 @@
+{
+  "page": "https://docs.pagar.me/reference/cancelar-cobran%C3%A7a",
+  "status": 200,
+  "call": "refund",
+  "body": {
+    "id": "ch_B4rpRdfBxsVv0NQo",
+    "code": "98ZZUL0F8Z",
+    "amount": 1490,
+    "paid_amount": 1490,
+    "canceled_amount": 1490,
+    "status": "canceled",
+    "currency": "BRL",
+    "payment_method": "credit_card",
+    "paid_at": "2019-01-22T14:40:47Z",
+    "canceled_at": "2019-01-22T14:48:06Z",
+    "created_at": "2019-01-22T14:39:35Z",
+    "updated_at": "2019-01-22T14:48:06Z",
+    "customer": {
+      "id": "cus_PYwJvWgOTmiqvW8m",
+      "name": "Tony Stark",
+      "email": "toinhodalua@nasa.com",
+      "delinquent": false,
+      "created_at": "2019-01-18T11:50:37Z",
+      "updated_at": "2019-01-18T15:46:38Z",
+      "phones": {}
+    },
+    "last_transaction": {
+      "id": "tran_3oR7lMpfEha2LYGn",
+      "transaction_type": "credit_card",
+      "funding_source": "prepaid",
+      "amount": 1490,
+      "status": "refunded",
+      "success": true,
+      "installments": 1,
+      "statement_descriptor": "AVENGERS",
+      "acquirer_tid": "d2b3e1ab-1b24-4d66-93c8-b304776cd782",
+      "acquirer_nsu": "15044",
+      "acquirer_auth_code": "743",
+      "acquirer_message": "Transação capturada com sucesso",
+      "acquirer_return_code": "00",
+      "operation_type": "cancel",
+      "card": {
+        "id": "card_jdK2O53TqfnxwRDY",
+        "first_six_digits": "400000",
+        "last_four_digits": "0010",
+        "brand": "Visa",
+        "holder_name": "Tony Stark",
+        "exp_month": 1,
+        "exp_year": 2030,
+        "status": "active",
+        "type": "credit",
+        "created_at": "2019-01-18T12:25:41Z",
+        "updated_at": "2019-01-22T14:39:01Z",
+        "billing_address": {
+          "zip_code": "90265",
+          "city": "Malibu",
+          "state": "CA",
+          "country": "US",
+          "line_1": "10880, Malibu Point, Malibu Central"
+        }
+      },
+      "created_at": "2019-01-22T14:48:06Z",
+      "updated_at": "2019-01-22T14:48:06Z",
+      "gateway_response": {
+        "code": "200",
+        "errors": []
+      }
+    },
+    "metadata": {
+      "code": "123"
+    }
+  }
+}

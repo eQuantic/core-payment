@@ -38,13 +38,23 @@ public sealed class V5CustomerRequestMapper : IMapper<CustomerRequest, V5Custome
             ? null
             : new V5AddressRequest
             {
-                Line1 = address.Line1,
+                Line1 = ToLine1(address),
                 Line2 = address.Line2,
-                ZipCode = address.ZipCode,
+
+                // Pagar.me takes digits only: a Brazilian postal code goes without its hyphen.
+                ZipCode = address.Country.Equals("BR", StringComparison.OrdinalIgnoreCase)
+                    ? new string(address.ZipCode.Where(char.IsAsciiDigit).ToArray())
+                    : address.ZipCode,
                 City = address.City,
                 State = address.State,
                 Country = address.Country,
             };
+
+    /// <summary>The line in the order Pagar.me documents: number, street and neighborhood. One that is all street stays as it is.</summary>
+    private static string ToLine1(AddressRequest address)
+        => address.Number is null && address.Neighborhood is null
+            ? address.Line1
+            : string.Join(", ", new[] { address.NumberOrNone, address.Street, address.Neighborhood }.Where(part => part is not null));
 
     private static V5PhonesRequest? MapPhones(string? phone)
     {

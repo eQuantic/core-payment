@@ -1,0 +1,69 @@
+{
+  "page": "https://docs.cielo.com.br/ecommerce-cielo/reference/criar-pagamento-credito",
+  "status": 201,
+  "call": "create",
+  "body": {
+    "MerchantOrderId": "2017051001",
+    "Customer": {
+      "Name": "Aline de Souza",
+      "Identity": "12345678909",
+      "IdentityType": "CPF",
+      "Email": "aline@email.com",
+      "Birthdate": "1990-01-01"
+    },
+    "Payment": {
+      "ServiceTaxAmount": 0,
+      "Installments": 1,
+      "Interest": 0,
+      "Capture": true,
+      "Authenticate": true,
+      "Recurrent": false,
+      "CreditCard": {
+        "CardNumber": "409168******7641",
+        "Holder": "Aline de Souza",
+        "ExpirationDate": "12/2035",
+        "SaveCard": false,
+        "Brand": "Visa",
+        "PaymentAccountReference": "6XPS4SU5B3OLK4WKNAX3IB9ESK678"
+      },
+      "Tid": "1124051533914",
+      "ProofOfSale": "212180",
+      "AuthorizationCode": "172135",
+      "SoftDescriptor": "LojaAline",
+      "Provider": "Simulado",
+      "Eci": "5",
+      "ExternalAuthentication": {
+        "Cavv": "AAABB2gHA1B5EFNjWQcDAAAAAAB=",
+        "Xid": "Uk5ZanBHcWw2RjRCbEN5dGtiMTB=",
+        "Eci": "5",
+        "Version": "2.2.0"
+      },
+      "IsQrCode": false,
+      "SentOrderId": "2025112417153321BD39",
+      "Amount": 10000,
+      "ReceivedDate": "2025-11-24 17:15:33",
+      "CapturedAmount": 10000,
+      "CapturedDate": "2025-11-24 17:15:33",
+      "Status": 2,
+      "IsSplitted": false,
+      "ReturnMessage": "Operation Successful",
+      "ReturnCode": "6",
+      "PaymentId": "2fee214f-5b35-4eef-bf9a-f34a48b664d1",
+      "Type": "CreditCard",
+      "Currency": "BRL",
+      "Country": "BRA",
+      "Links": [
+        {
+          "Method": "GET",
+          "Rel": "self",
+          "Href": "https://apiquerysandbox.cieloecommerce.cielo.com.br/1/sales/2fee214f-5b35-4eef-bf9a-f34a48b664d1"
+        },
+        {
+          "Method": "PUT",
+          "Rel": "void",
+          "Href": "https://apisandbox.cieloecommerce.cielo.com.br/1/sales/2fee214f-5b35-4eef-bf9a-f34a48b664d1/void"
+        }
+      ]
+    }
+  }
+}

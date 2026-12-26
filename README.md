@@ -120,7 +120,7 @@ Each provider version has its own **typed client** (speaking that version's nati
 | **Pagar.me** | `V4` / `V5` (enum) | Different URLs and resources: v4 is *transaction-based* (`/transactions`, auth via `api_key` in the body); v5 is *order/charge-based* (`/orders` + `/charges`, Basic auth with a secret key). |
 | **Stripe** | dated `Stripe-Version` (`2024-06-20`, `2025-04-30.basil`, `2026-09-30.endive`, `2026-12-16.endive`) | Same REST `v1`, but the version pinned in the header changes the response shape, and at Endive the field an intent names its payment method types in. Sent as form-urlencoded, Bearer auth. |
 | **Mercado Pago** | `Payments` / `Orders` (enum) | Two parallel APIs: `Payments` (`/v1/payments`) is flat with numeric ids and **decimal** amounts; `Orders` (`/v1/orders`) is the newer unified model with string ids, **string** amounts and a different status vocabulary. Bearer auth + `X-Idempotency-Key`. |
-| **PagSeguro / PagBank** | `Orders` (enum) | Modern Orders/Charges API (`/orders` + `/charges`), centavos, Bearer auth. Card/boleto go in `charges[]`, PIX in `qr_codes[]`; refund = cancel with amount. (Legacy XML API is a separate axis, not modeled.) |
+| **PagSeguro / PagBank** | `Orders` (enum) | Modern Orders/Charges API (`/orders` + `/charges`), centavos, Bearer auth. Every method goes in `charges[]`, PIX included; refund = cancel with amount. (Legacy XML API is a separate axis, not modeled.) |
 | **Cielo** | `3.0` (enum `V3`) | E-commerce API 3.0, **PascalCase** JSON, centavos, dual-header auth (`MerchantId`/`MerchantKey`), **two hosts** (transactional for POST/PUT, query for GET). Numeric status codes. |
 | **Adyen** | dated path `v71` (enum) | Checkout API `/v71/payments`; minor-unit amounts; `X-API-Key` + `merchantAccount`. Async modifications (capture/cancel/refund return `received`, final state via webhook); a refusal is HTTP 200 with `resultCode: Refused`. |
 | **Efí / Gerencianet** | `Pix` / `Cobrancas` (enum) | Two disjoint APIs as versions: `pix` (Central Bank Pix, decimal-string money, **OAuth2 + mTLS certificate**) handles PIX; `cobrancas` (centavos, OAuth2) handles boleto + card. |
@@ -138,6 +138,7 @@ Rules this layer follows (validated against the official docs):
 - **Never** model partially "from memory". Example: Stripe removed the `charges` array in API version `2022-11-15` — the correct field is `latest_charge` (an expandable id), which requires `expand[]=latest_charge`. Modeling `charges[]` would leave card data always null.
 - Serialization uses `SnakeCaseLower`; only digit-suffixed keys (`line_1`/`line_2`) need an explicit `[JsonPropertyName]`.
 - Status enums map with an `Unknown` catch-all — a new gateway value never breaks deserialization.
+- What a reference types as text in one place and as a number in another is read either way (`GatewayJson`), so a charge the gateway created is never lost to an exception.
 - The raw body is always preserved in `PaymentResponse.RawResponse` for auditing, less what acts on the gateway: Stripe's client secrets read `[redacted]` there.
 
 > **Stripe boleto** requires `billing_details` with a full address — that is why `CustomerRequest.Address` is required in that case. Stripe boleto expiry is in days (`expires_after_days`, 0–60), not a timestamp.
@@ -182,6 +183,7 @@ services.AddPayments(payments => payments
     {
         o.MerchantId  = builder.Configuration["Cielo:MerchantId"]!;
         o.MerchantKey = builder.Configuration["Cielo:MerchantKey"]!;
+        o.BoletoProvider = builder.Configuration["Cielo:BoletoProvider"];   // only to issue boletos
     })
     .AddAdyen(o =>
     {
@@ -197,7 +199,9 @@ services.AddPayments(payments => payments
     }));
 ```
 
-> **Partial support is explicit.** Not every gateway exposes every operation. Providers with no standalone customer resource (PagSeguro, Cielo, Adyen, Efí) return a clear "unsupported" error from `Customers.*` (via `UnsupportedCustomerOperations`); Asaas and the others implement it. Each Efí/Mercado Pago version only supports the payment methods its API covers (e.g. `efi@pix` rejects boleto/card), and every provider but Stripe refuses MB WAY and Multibanco with `payment_method_type_unsupported` (via `UnsupportedPaymentMethodType`) before sending anything. These come back as a failed `PaymentResponse` with an explanatory message, never an exception.
+> **Partial support is explicit.** Not every gateway exposes every operation. Providers with no standalone customer resource (PagSeguro, Cielo, Adyen, Efí) return a clear "unsupported" error from `Customers.*` (via `UnsupportedCustomerOperations`); Asaas and the others implement it. Each Efí/Mercado Pago version only supports the payment methods its API covers (e.g. `efi@pix` rejects boleto/card), and every provider but Stripe refuses MB WAY and Multibanco with `payment_method_type_unsupported` (via `UnsupportedPaymentMethodType`) before sending anything. Asaas and Efí refuse debit cards the same way, instead of charging them as credit, and Asaas and Mercado Pago's Orders API refuse a partial capture with `partial_capture_unsupported`. These come back as a failed `PaymentResponse` with an explanatory message, never an exception.
+>
+> **What a gateway requires is named.** A charge that lacks something its gateway requires in every case (the customer's IP address on Asaas, a debit card's 3-D Secure result on Cielo and PagBank, a neighborhood on a boleto) comes back with `payment_data_missing` and the part to fill in, before anything is sent. The [core package's README](src/eQuantic.Payment/README.md#what-each-gateway-needs) lists it by gateway.
 >
 > **Efí Pix requires mTLS:** set `EfiOptions.Certificate` (the `.p12` from your Efí account) and `EfiOptions.PixKey`; the handler attaches the client certificate to every Pix call.
 
@@ -238,6 +242,8 @@ public class CheckoutService(IPaymentProviderFactory payments)
 ```
 
 The same code works for **card** (`PaymentMethodType.CreditCard` + `Card`), **boleto** (`PaymentMethodType.Boleto` + `Boleto`) and **PIX**, on any provider/version. Only the `AddPayments` configuration changes.
+
+A refund reads `Refunded` once the customer has the money back, whole or in part, refunded or voided, on every gateway, and `Processing` while it is under way: `Paid` and `PartiallyRefunded` describe a charge, never a refund.
 
 Portugal's two methods go through the same call, in euros. Stripe takes both; every other provider answers `payment_method_type_unsupported`:
 
@@ -289,17 +295,19 @@ They all return `PaymentResponse<T>` with `Provider`, `Success`, `Data`, `Error`
 2. Create `eQuantic.Payment.<Name>` referencing `eQuantic.Payment` and `eQuantic.Mapper`.
 3. For each API version: a typed client (deriving from `PaymentHttpClientBase`), `IMapper<,>` mappers (wire DTO ↔ unified model) under `Mapping/`, and an adapter implementing `IPaymentProvider`.
 4. Expose an `Add<Name>(this PaymentBuilder, ...)` extension that registers the `HttpClient`, calls `AddMappers(o => o.FromAssembly(...))`, and calls `builder.AddProvider(info, factory)`.
+5. Add its entry to the contract suite (`tests/eQuantic.Payment.Tests/Contract/Gateways.cs`), answering with the bodies its reference shows (`Answers/<gateway>/`, each naming its page). The suite runs the same developer's code on every provider and version, and fails while one has no entry.
 
 ## Build & tests
 
 ```bash
 dotnet build          # net10.0, nullable + warnings-as-errors
-dotnet test           # the providers, the mappers, the factory, the value objects, the Workflow guard
+dotnet test           # the contract on every gateway, the providers, the mappers, the factory, the Workflow guard
 ```
 
 `dotnet test` needs Docker: the Stripe provider's requests are checked against Stripe's schema for
 each Endive version, in stripe-mock containers. With `STRIPE_SECRET_KEY` set to a test-mode key (`sk_test_…`), the same requests also
-go to Stripe's test mode; without one, those tests are skipped.
+go to Stripe's test mode; without one, those tests are skipped. The other gateways are checked against the
+answers their references show, not against their sandboxes.
 
 ## Contributing
 

@@ -12,7 +12,7 @@ documents itself in its own `README.md`, which is also its page on nuget.org.
 
 ```bash
 dotnet build          # net10.0, nullable, warnings as errors
-dotnet test           # the providers against stubbed HTTP, the mappers, the factory, the guards
+dotnet test           # the contract on every gateway, the providers against stubbed HTTP, the mappers, the factory, the guards
 dotnet pack -o artifacts
 ```
 

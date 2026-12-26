@@ -1,0 +1,9 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-cobrancas/cartao",
+  "status": 200,
+  "call": "refund",
+  "body": {
+    "code": 200,
+    "data": "Reembolso em processamento"
+  }
+}

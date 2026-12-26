@@ -19,6 +19,11 @@ internal sealed class MercadoPagoPaymentsOperations(MercadoPagoPaymentsClient cl
             return UnsupportedPaymentMethodType.Refuse(info, request.Method);
         }
 
+        if (MercadoPagoRequirements.MissingFromPayment(request) is { } part)
+        {
+            return MissingPaymentData.Refuse(info, part, request.Method);
+        }
+
         var body = mappers.GetMapper<CreateChargeRequest, MercadoPagoPaymentRequest>().Map(request)!;
         var result = await client.CreatePaymentAsync(body, request.IdempotencyKey, cancellationToken).ConfigureAwait(false);
         return MapCharge(result);

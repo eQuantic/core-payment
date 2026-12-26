@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using eQuantic.Payment.Adyen.V71.Models;
 using eQuantic.Payment.Http;
 using eQuantic.Payment.Models;
@@ -40,10 +39,5 @@ internal static class AdyenErrorMapper
 /// <summary>Shared serializer options for the Adyen wire format (camelCase JSON; nulls omitted on write).</summary>
 internal static class AdyenJson
 {
-    public static readonly JsonSerializerOptions Options = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        NumberHandling = JsonNumberHandling.AllowReadingFromString,
-    };
+    public static readonly JsonSerializerOptions Options = GatewayJson.Options(JsonNamingPolicy.CamelCase);
 }

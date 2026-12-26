@@ -1,0 +1,71 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-cobrancas/cartao",
+  "status": 200,
+  "call": "read",
+  "body": {
+    "code": 200,
+    "data": {
+      "charge_id": 391,
+      "total": 2500,
+      "status": "unpaid",
+      "reason": "Número do cartão inválido.",
+      "custom_id": null,
+      "created_at": "2022-08-16 11:33:52",
+      "notification_url": null,
+      "items": [
+        {
+          "name": "Product 1",
+          "value": 150,
+          "amount": 10
+        }
+      ],
+      "history": [
+        {
+          "message": "Cobrança criada",
+          "created_at": "2022-08-16 11:33:52"
+        },
+        {
+          "message": "Pagamento via cartão de crédito aguardando confirmação",
+          "created_at": "2022-08-16 11:33:52"
+        },
+        {
+          "message": "Falha no pagamento - Número do cartão inválido.",
+          "created_at": "2022-08-16 11:35:47"
+        }
+      ],
+      "shippings": [
+        {
+          "name": "Sedex",
+          "value": 1000,
+          "payee_code": "473f6abd05d8a850a046395ed5544138"
+        }
+      ],
+      "customer": {
+        "name": "Gorbadoc Oldbuck",
+        "cpf": "65366950031",
+        "birth": "1977-01-15",
+        "email": "buyer@example.com",
+        "phone_number": "5144916523"
+      },
+      "payment": {
+        "method": "credit_card",
+        "created_at": "2022-08-16 11:33:52",
+        "message": null,
+        "credit_card": {
+          "mask": "544969XXXXXX8502",
+          "installments": 1,
+          "installment_value": 2500,
+          "address": {
+            "street": "Street 3",
+            "number": "10",
+            "complement": null,
+            "neighborhood": "Bauxita",
+            "city": "Ouro Preto",
+            "state": "MG",
+            "zipcode": "35400000"
+          }
+        }
+      }
+    }
+  }
+}

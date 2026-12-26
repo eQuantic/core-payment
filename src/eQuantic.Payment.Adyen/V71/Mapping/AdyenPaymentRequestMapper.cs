@@ -12,7 +12,10 @@ namespace eQuantic.Payment.Adyen.V71.Mapping;
 /// </summary>
 public sealed class AdyenPaymentRequestMapper : IMapper<CreateChargeRequest, AdyenPaymentRequest>
 {
-    /// <summary>Placeholder return URL sent for action-based methods (PIX, boleto, 3DS cards) that require one.</summary>
+    /// <summary>
+    /// What a charge with no return address sends, since Adyen requires one on every payment. A Pix, a boleto or a card
+    /// approved at once never uses it.
+    /// </summary>
     private const string PlaceholderReturnUrl = "https://example.com/return";
 
     public AdyenPaymentRequest? Map(CreateChargeRequest? source)
@@ -30,7 +33,8 @@ public sealed class AdyenPaymentRequestMapper : IMapper<CreateChargeRequest, Ady
             Amount = new AdyenAmount { Value = source.Amount.AmountInCents, Currency = source.Amount.Currency },
             // A retry under the same key must send the same reference, so the key stands in for a missing one.
             Reference = source.ReferenceId ?? source.IdempotencyKey ?? Guid.NewGuid().ToString("N"),
-            ReturnUrl = PlaceholderReturnUrl,
+            ReturnUrl = string.IsNullOrWhiteSpace(source.ReturnUrl) ? PlaceholderReturnUrl : source.ReturnUrl,
+            ShopperIP = source.CustomerIpAddress,
             PaymentMethod = MapPaymentMethod(source),
             ShopperEmail = customer?.Email,
             SocialSecurityNumber = customer?.DocumentDigits,
@@ -42,8 +46,8 @@ public sealed class AdyenPaymentRequestMapper : IMapper<CreateChargeRequest, Ady
             BillingAddress = customer?.Address is { } address
                 ? new AdyenAddress
                 {
-                    Street = address.Line1,
-                    HouseNumberOrName = "S/N",
+                    Street = address.Street,
+                    HouseNumberOrName = address.NumberOrNone,
                     City = address.City,
                     PostalCode = new string(address.ZipCode.Where(char.IsDigit).ToArray()),
                     StateOrProvince = address.State,

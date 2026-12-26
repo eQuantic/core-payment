@@ -23,7 +23,9 @@ public sealed class AsaasCustomerRequestMapper : IMapper<CustomerRequest, AsaasC
 
             // The unified model carries a single phone; Asaas uses mobilePhone for notifications.
             MobilePhone = source.Phone,
-            Address = address?.Line1,
+            Address = address?.Street,
+            AddressNumber = address?.Number,
+            Province = address?.Neighborhood,
             Complement = address?.Line2,
             PostalCode = address?.ZipCode,
         };

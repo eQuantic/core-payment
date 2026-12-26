@@ -19,6 +19,12 @@ public sealed class CieloOptions
     /// <summary>Public key for dual authentication. Sent as the <c>MerchantKey</c> header.</summary>
     public required string MerchantKey { get; set; }
 
+    /// <summary>
+    /// The bank that issues this store's boletos, which Cielo requires on each one: <c>Bradesco2</c> or
+    /// <c>BancoDoBrasil3</c>, whichever the store has contracted. Without it, a boleto is refused before anything is sent.
+    /// </summary>
+    public string? BoletoProvider { get; set; }
+
     /// <summary>API version to target. Only <see cref="CieloApiVersion.V3"/> is supported.</summary>
     public CieloApiVersion Version { get; set; } = CieloApiVersion.V3;
 

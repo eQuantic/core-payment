@@ -1,0 +1,56 @@
+{
+  "page": "https://www.mercadopago.com.br/developers/pt/reference/online-payments/checkout-api/create-order/post",
+  "status": 201,
+  "call": "create",
+  "body": {
+    "id": "ORDTST01KB017NDRQ7ZHETXWFF7V3TZX",
+    "type": "online",
+    "processing_mode": "automatic",
+    "external_reference": "ext_ref_1234",
+    "total_amount": "50.00",
+    "integration_data": {
+      "application_id": "287582901010111683",
+      "sponsor": {}
+    },
+    "created_date": "2025-11-26T12:11:56.729Z",
+    "last_updated_date": "2025-11-26T12:11:57.974Z",
+    "country_code": "BRA",
+    "status": "action_required",
+    "status_detail": "pending_waiting_payment",
+    "capture_mode": "automatic_async",
+    "shipment": {
+      "address": {
+        "zip_code": "11034430",
+        "street_name": "Av. Paulista",
+        "street_number": "100",
+        "neighborhood": "Bonfim",
+        "city": "SAO PAULO",
+        "state": "SP",
+        "complement": "101"
+      }
+    },
+    "transactions": {
+      "payments": [
+        {
+          "id": "PAY01KB017NDRQ7ZHETXWFH5KA86R",
+          "amount": "50.00",
+          "taxes_amount": "0.50",
+          "reference_id": "00076ob0b0b0",
+          "status": "action_required",
+          "status_detail": "pending_waiting_payment",
+          "expiration_time": "P3D",
+          "payment_method": {
+            "id": "boleto",
+            "type": "ticket",
+            "installment_amount": "8.30",
+            "ticket_url": "https://www.mercadopago.com.br/sandbox/payments/0101010101010/ticket?caller_id=01010101010&payment_method_id=bolbradesco&payment_id={ID}&payment_method_reference_id=010101010&hash=9f68bbab-e685-47d2-9dc8-b9be2d84167f",
+            "barcode_content": "23793380296060054351030006333303799140000020000",
+            "digitable_line": "23793380296060054351030006333303799140000020000",
+            "transaction_security": {}
+          },
+          "date_of_expiration": "2025-11-27T11:56:55.983+00:00"
+        }
+      ]
+    }
+  }
+}

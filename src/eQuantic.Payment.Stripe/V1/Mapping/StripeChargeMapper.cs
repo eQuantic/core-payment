@@ -24,8 +24,10 @@ public sealed class StripeChargeMapper : IMapper<StripePaymentIntent, Charge>
             return null;
         }
 
-        var method = FromPaymentMethodType(source.PaymentMethodTypes?.FirstOrDefault());
         var card = source.LatestCharge?.PaymentMethodDetails?.Card;
+        var method = card?.Funding == "debit"
+            ? PaymentMethodType.DebitCard
+            : FromPaymentMethodType(source.PaymentMethodTypes?.FirstOrDefault());
 
         return new Charge
         {

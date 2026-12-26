@@ -1,0 +1,16 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-cobrancas/cartao",
+  "status": 200,
+  "call": "create",
+  "body": {
+    "code": 200,
+    "data": {
+      "installments": 1,
+      "installment_value": 5990,
+      "charge_id": 511823,
+      "status": "approved",
+      "total": 5990,
+      "payment": "credit_card"
+    }
+  }
+}

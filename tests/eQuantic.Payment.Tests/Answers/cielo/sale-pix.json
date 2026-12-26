@@ -1,0 +1,39 @@
+{
+  "page": "https://docs.cielo.com.br/ecommerce-cielo/reference/cielo2-gerar-qr-code-pix",
+  "status": 201,
+  "call": "create",
+  "body": {
+    "MerchantOrderId": "********************************",
+    "Customer": {
+      "Name": "Aline de Souza",
+      "Identity": "066....",
+      "IdentityType": "CPF"
+    },
+    "Payment": {
+      "QrCode": {
+        "Expiration": 86400
+      },
+      "QrCodeBase64Image": "iVBg3[...]",
+      "QrCodeString": "00020[...]",
+      "SentOrderId": "********************************",
+      "Amount": 100,
+      "ReceivedDate": "2024-11-28 16:29:52",
+      "Provider": "Cielo2",
+      "Status": 12,
+      "IsSplitted": false,
+      "ReturnMessage": "QRCode gerado com sucesso",
+      "ReturnCode": "0",
+      "PaymentId": "********-****-****-****-************",
+      "Type": "Pix",
+      "Currency": "BRL",
+      "Country": "BRA",
+      "Links": [
+        {
+          "Method": "GET",
+          "Rel": "self",
+          "Href": "https://apiquerysandbox.cieloecommerce.cielo.com.br/1/sales/********-****-****-****-************"
+        }
+      ]
+    }
+  }
+}

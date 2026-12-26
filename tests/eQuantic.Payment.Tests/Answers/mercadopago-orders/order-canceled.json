@@ -1,0 +1,62 @@
+{
+  "page": "https://www.mercadopago.com.br/developers/pt/reference/online-payments/checkout-api/cancel-order/post",
+  "status": 200,
+  "call": "cancel",
+  "body": {
+    "id": "ORD01J49MMW3SSBK5PSV3DFR32959",
+    "processing_mode": "automatic",
+    "external_reference": "ext_ref_1234",
+    "total_amount": "50.00",
+    "integration_data": {
+      "application_id": "1234",
+      "integrator_id": "dev_123",
+      "platform_id": "1234567890",
+      "sponsor": {
+        "id": "<YOUR_SPONSOR_ID>"
+      }
+    },
+    "user_id": "12345",
+    "created_date": "2024-08-26T13:06:51.045317772Z",
+    "last_updated_date": "2024-08-26T13:06:51.045317772Z",
+    "country_code": "BRA",
+    "type": "online",
+    "status": "canceled",
+    "status_detail": "canceled_transaction",
+    "capture_mode": "automatic",
+    "transactions": {
+      "payments": [
+        {
+          "id": "PAY01J67CQQH5904WDBVZEM4JMEP3",
+          "amount": "24.50",
+          "reference_id": "01JEVQM899NWSQC4FYWWW7KTF9",
+          "status": "canceled",
+          "status_detail": "canceled_transaction",
+          "expiration_time": "P3Y6M4DT12H30M5S",
+          "payment_method": {
+            "id": "visa",
+            "type": "credit_card",
+            "token": "<TOKEN>",
+            "installments": 1,
+            "installment_amount": "8.30",
+            "statement_descriptor": "My Store"
+          }
+        }
+      ]
+    },
+    "description": "Smartphone",
+    "items": [
+      {
+        "title": "Smartphone",
+        "unit_price": "24.50",
+        "quantity": 1,
+        "description": "Smartphone",
+        "external_code": "1234",
+        "picture_url": "https://http2.mlstatic.com/resources/frontend/statics/growth-sellers-landings/device-mlb-point-i_medium2x.png",
+        "category_id": "MLB1055",
+        "type": "MLB1055",
+        "warranty": "true",
+        "event_date": "2014-06-28T16:53:03.176-04:00"
+      }
+    ]
+  }
+}

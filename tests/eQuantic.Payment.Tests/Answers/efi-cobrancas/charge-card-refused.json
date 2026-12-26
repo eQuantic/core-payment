@@ -1,0 +1,20 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-cobrancas/cartao",
+  "status": 200,
+  "call": "create",
+  "body": {
+    "code": 200,
+    "data": {
+      "installments": 1,
+      "installment_value": 5990,
+      "charge_id": 511823,
+      "status": "unpaid",
+      "refusal": {
+        "reason": "Sistema de segurança: Os dados e comportamentos de utilização do cartão se assemelham a práticas e cenários de alto risco para pagamentos online. Utilize outro cartão ou outro meio de pagamento.",
+        "retry": true
+      },
+      "total": 5990,
+      "payment": "credit_card"
+    }
+  }
+}

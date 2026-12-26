@@ -1,9 +1,14 @@
+using System.Text.Json.Serialization;
+
 namespace eQuantic.Payment.PagSeguro.Orders.Models;
 
 // Faithful wire models for the PagSeguro Orders/Charges API request (POST /orders), mirroring the reference 1:1.
 // Serialized as snake_case; null omitted. Money is integer centavos in amount.value.
 
-/// <summary>Request body for <c>POST /orders</c>. Card/boleto go in <see cref="Charges"/>; PIX in <see cref="QrCodes"/>.</summary>
+/// <summary>
+/// Request body for <c>POST /orders</c>. Every payment goes in <see cref="Charges"/>, a PIX included.
+/// <see cref="QrCodes"/> is how a PIX was asked for before, which the reference now marks as deprecated.
+/// </summary>
 public sealed class PagSeguroOrderRequest
 {
     public string? ReferenceId { get; set; }
@@ -62,7 +67,7 @@ public sealed class PagSeguroAmountRequest
 
 public sealed class PagSeguroPaymentMethodRequest
 {
-    /// <summary><c>CREDIT_CARD</c> | <c>DEBIT_CARD</c> | <c>BOLETO</c>.</summary>
+    /// <summary><c>CREDIT_CARD</c> | <c>DEBIT_CARD</c> | <c>BOLETO</c> | <c>PIX</c>.</summary>
     public string Type { get; set; } = string.Empty;
 
     public int? Installments { get; set; }
@@ -72,7 +77,40 @@ public sealed class PagSeguroPaymentMethodRequest
 
     public string? SoftDescriptor { get; set; }
     public PagSeguroCardRequest? Card { get; set; }
+
+    /// <summary>The card's 3-D Secure authentication. Required for a debit card.</summary>
+    public PagSeguroAuthenticationMethod? AuthenticationMethod { get; set; }
+
     public PagSeguroBoletoRequest? Boleto { get; set; }
+    public PagSeguroPixRequest? Pix { get; set; }
+}
+
+/// <summary>
+/// The result of a 3-D Secure authentication: by <see cref="Id"/> when PagBank's own made it, by the other fields when
+/// an outside authenticator did.
+/// </summary>
+public sealed class PagSeguroAuthenticationMethod
+{
+    public string Type { get; set; } = "THREEDS";
+
+    /// <summary>PagBank's own authentication: <c>3DS_...</c>.</summary>
+    public string? Id { get; set; }
+
+    public string? Cavv { get; set; }
+    public string? Xid { get; set; }
+    public string? Eci { get; set; }
+
+    /// <summary>The protocol's version, e.g. <c>2.1.0</c>.</summary>
+    public string? Version { get; set; }
+
+    /// <summary>The directory server's transaction id.</summary>
+    public string? DstransId { get; set; }
+}
+
+public sealed class PagSeguroPixRequest
+{
+    /// <summary>ISO 8601 with offset.</summary>
+    public DateTimeOffset? ExpirationDate { get; set; }
 }
 
 public sealed class PagSeguroCardRequest
@@ -132,9 +170,13 @@ public sealed class PagSeguroBoletoAddress
     public string? Country { get; set; }
 }
 
+/// <summary>Two lines of at most 75 characters each.</summary>
 public sealed class PagSeguroInstructionLines
 {
+    [JsonPropertyName("line_1")]
     public string? Line1 { get; set; }
+
+    [JsonPropertyName("line_2")]
     public string? Line2 { get; set; }
 }
 

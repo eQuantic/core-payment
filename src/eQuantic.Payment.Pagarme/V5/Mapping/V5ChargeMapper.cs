@@ -42,6 +42,8 @@ public sealed class V5ChargeMapper : IMapper<V5ChargeResponse, Charge>
                     Barcode = tx.Barcode,
                     DigitableLine = tx.Line,
                     Url = tx.Pdf ?? tx.Url,
+                    PdfUrl = tx.Pdf,
+                    HostedUrl = tx.Url,
                     DueDate = tx.DueAt is { } d ? DateOnly.FromDateTime(d.Date) : null,
                 }
                 : null,

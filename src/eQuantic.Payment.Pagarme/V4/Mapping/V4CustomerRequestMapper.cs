@@ -26,7 +26,8 @@ public sealed class V4CustomerRequestMapper : IMapper<CustomerRequest, V4Custome
                     new V4Document { Type = source.DocumentType == eQuantic.Payment.Models.Requests.DocumentType.Cnpj ? "cnpj" : "cpf", Number = doc },
                 ]
                 : null,
-            PhoneNumbers = source.Phone is null ? null : [source.Phone],
+            Country = PagarmeV4Wire.ToCountry(source.Address),
+            PhoneNumbers = PagarmeV4Wire.ToPhoneNumber(source.Phone) is { } phone ? [phone] : null,
         };
     }
 

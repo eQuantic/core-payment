@@ -30,9 +30,9 @@ public class MercadoPagoOrdersClient(HttpClient httpClient) : MercadoPagoClientB
     public Task<ApiResult<MercadoPagoOrderResponse>> CancelOrderAsync(string orderId, string? idempotencyKey, CancellationToken cancellationToken)
         => SendIdempotentAsync<MercadoPagoOrderResponse>(HttpMethod.Post, $"v1/orders/{orderId}/cancel", null, idempotencyKey, cancellationToken);
 
-    public Task<ApiResult<MercadoPagoOrderResponse>> RefundOrderAsync(string orderId, MercadoPagoOrderRefundRequest request, CancellationToken cancellationToken = default)
+    public Task<ApiResult<MercadoPagoOrderResponse>> RefundOrderAsync(string orderId, MercadoPagoOrderRefundRequest? request, CancellationToken cancellationToken = default)
         => RefundOrderAsync(orderId, request, idempotencyKey: null, cancellationToken);
 
-    public Task<ApiResult<MercadoPagoOrderResponse>> RefundOrderAsync(string orderId, MercadoPagoOrderRefundRequest request, string? idempotencyKey, CancellationToken cancellationToken)
-        => SendIdempotentAsync<MercadoPagoOrderResponse>(HttpMethod.Post, $"v1/orders/{orderId}/refund", request.Amount is null ? null : request, idempotencyKey, cancellationToken);
+    public Task<ApiResult<MercadoPagoOrderResponse>> RefundOrderAsync(string orderId, MercadoPagoOrderRefundRequest? request, string? idempotencyKey, CancellationToken cancellationToken)
+        => SendIdempotentAsync<MercadoPagoOrderResponse>(HttpMethod.Post, $"v1/orders/{orderId}/refund", request, idempotencyKey, cancellationToken);
 }

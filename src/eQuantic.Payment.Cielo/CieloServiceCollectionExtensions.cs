@@ -49,7 +49,7 @@ public static class CieloServiceCollectionExtensions
             var httpFactory = sp.GetRequiredService<IHttpClientFactory>();
             var mappers = sp.GetRequiredService<IMapperFactory>();
             var client = new CieloClient(httpFactory.CreateClient(CieloDefaults.V3HttpClientName), queryBaseUrl);
-            return new CieloV3Provider(client, mappers);
+            return new CieloV3Provider(client, mappers, options);
         }, asDefault);
     }
 }

@@ -18,15 +18,18 @@ public sealed class AsaasRefundMapper : IMapper<AsaasPaymentResponse, Refund>
             return null;
         }
 
-        var latest = source.Refunds is { Count: > 0 } refunds ? refunds[^1] : null;
+        // The payment lists every refund it had: this one is the latest.
+        var latest = source.Refunds is { Count: > 0 } refunds
+            ? refunds.Aggregate((last, next) => string.CompareOrdinal(next.DateCreated, last.DateCreated) >= 0 ? next : last)
+            : null;
 
         return new Refund
         {
             Id = source.Id,
             ChargeId = source.Id,
             Amount = latest?.Value is { } value ? Money.FromDecimal(value) : null,
-            Status = AsaasStatusMapper.FromPayment(source.Status),
-            ProviderStatus = source.Status,
+            Status = AsaasStatusMapper.FromRefund(latest?.Status, source.Status),
+            ProviderStatus = latest?.Status ?? source.Status,
             CreatedAt = AsaasPaymentWire.ParseDateTime(latest?.DateCreated ?? source.DateCreated),
         };
     }

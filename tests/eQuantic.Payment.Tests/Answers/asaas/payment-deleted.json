@@ -1,0 +1,10 @@
+{
+  "page": "https://docs.asaas.com/reference/excluir-cobranca",
+  "note": "Made of the example value the page gives for each property: it has no whole one.",
+  "status": 200,
+  "call": "cancel",
+  "body": {
+    "deleted": true,
+    "id": "pay_pCczZjBBr6RL"
+  }
+}

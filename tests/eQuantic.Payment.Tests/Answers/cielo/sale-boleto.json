@@ -1,0 +1,53 @@
+{
+  "page": "https://docs.cielo.com.br/ecommerce-cielo/reference/boleto-api",
+  "status": 201,
+  "call": "create",
+  "body": {
+    "MerchantOrderId": "2017051001",
+    "Customer": {
+      "Name": "Aline de Souza",
+      "Identity": "1234567890",
+      "IdentityType": "CNPJ",
+      "Address": {
+        "Street": "Alameda Xingu",
+        "Number": "512",
+        "Complement": "Sala 934",
+        "ZipCode": "12345987",
+        "City": "São Paulo",
+        "State": "SP",
+        "Country": "BRA",
+        "District": "Centro",
+        "AddressType": 0
+      }
+    },
+    "Payment": {
+      "Instructions": "Aceitar somente até a data de vencimento, após essa data juros de 1% dia.",
+      "ExpirationDate": "2035-12-31",
+      "Demonstrative": "Desmonstrative Teste",
+      "Url": "https://transactionsandbox.pagador.com.br/post/pagador/reenvia.asp/fffd9823-cf74-4d0b-b112-e3e4a477ca0e",
+      "BoletoNumber": "512-2",
+      "BarCodeNumber": "00091496400000157009999250000000051299999990",
+      "DigitableLine": "00099.99921 50000.000054 12999.999902 1 49640000015700",
+      "Assignor": "Empresa Teste",
+      "Address": "Alameda Xingu",
+      "Identification": "11884926754",
+      "Bank": 0,
+      "Amount": 15700,
+      "ReceivedDate": "2025-12-03 10:40:52",
+      "Provider": "BancoDoBrasil3",
+      "Status": 1,
+      "IsSplitted": false,
+      "PaymentId": "fffd9823-cf74-4d0b-b112-e3e4a477ca0e",
+      "Type": "Boleto",
+      "Currency": "BRL",
+      "Country": "BRA",
+      "Links": [
+        {
+          "Method": "GET",
+          "Rel": "self",
+          "Href": "https://apiquerysandbox.cieloecommerce.cielo.com.br/1/sales/fffd9823-cf74-4d0b-b112-e3e4a477ca0e"
+        }
+      ]
+    }
+  }
+}

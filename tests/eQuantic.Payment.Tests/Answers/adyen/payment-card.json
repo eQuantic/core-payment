@@ -1,0 +1,20 @@
+{
+  "page": "https://github.com/Adyen/adyen-openapi/blob/main/json/CheckoutService-v71.json",
+  "status": 200,
+  "call": "create",
+  "body": {
+    "additionalData": {
+      "cvcResult": "1 Matches",
+      "authCode": "044925",
+      "avsResult": "4 AVS not supported for this card type",
+      "avsResultRaw": "4",
+      "cvcResultRaw": "M",
+      "refusalReasonRaw": "AUTHORISED",
+      "acquirerCode": "TestPmmAcquirer",
+      "acquirerReference": "8PQMP9VEP3H"
+    },
+    "pspReference": "993617895204576J",
+    "resultCode": "Authorised",
+    "merchantReference": "string"
+  }
+}

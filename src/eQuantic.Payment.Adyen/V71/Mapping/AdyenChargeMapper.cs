@@ -47,6 +47,7 @@ public sealed class AdyenChargeMapper : IMapper<AdyenPaymentResponse, Charge, Ad
                     Barcode = action.Reference ?? action.RawData,
                     DigitableLine = action.Reference ?? action.RawData,
                     Url = action.DownloadUrl,
+                    PdfUrl = action.DownloadUrl,
                     DueDate = ParseDate(action.ExpiresAt),
                 }
                 : null,

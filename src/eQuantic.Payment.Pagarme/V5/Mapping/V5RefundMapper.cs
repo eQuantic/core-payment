@@ -19,7 +19,7 @@ public sealed class V5RefundMapper : IMapper<V5ChargeResponse, Refund>
                 Id = source.Id,
                 ChargeId = source.Id,
                 Amount = Money.FromCents(source.Amount),
-                Status = PagarmeStatusMapper.FromV5(source.Status, source.LastTransaction?.Status),
+                Status = PagarmeStatusMapper.RefundFromV5(source.Status, source.LastTransaction?.Status),
                 ProviderStatus = source.LastTransaction?.Status ?? source.Status,
                 CreatedAt = source.CreatedAt,
             };

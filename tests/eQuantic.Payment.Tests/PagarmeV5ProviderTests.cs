@@ -32,6 +32,9 @@ public class PagarmeV5ProviderTests
     }
     """;
 
+    /// <summary>Pagar.me creates no order without a customer.</summary>
+    private static readonly CustomerRequest Payer = new() { Name = "Tony Stark", Email = "tony@example.com", Document = "14582256988" };
+
     private static (PagarmeProviderV5 provider, StubHttpMessageHandler handler) CreateProvider()
     {
         var handler = new StubHttpMessageHandler();
@@ -79,6 +82,7 @@ public class PagarmeV5ProviderTests
         {
             Amount = Money.Brl(15.00m),
             Method = PaymentMethodType.Pix,
+            Customer = Payer,
         });
 
         Assert.EndsWith("orders", handler.RequestPaths[0]);
@@ -110,6 +114,7 @@ public class PagarmeV5ProviderTests
         {
             Amount = Money.Brl(50m),
             Method = PaymentMethodType.CreditCard,
+            Customer = Payer,
             Capture = false,
             Card = new CardDetails { Token = "card_xyz" },
         });
@@ -133,6 +138,7 @@ public class PagarmeV5ProviderTests
         {
             Amount = Money.FromCents(0),
             Method = PaymentMethodType.Pix,
+            Customer = Payer,
         });
 
         Assert.False(response.Success);

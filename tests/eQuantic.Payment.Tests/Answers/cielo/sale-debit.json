@@ -1,0 +1,85 @@
+{
+  "page": "https://docs.cielo.com.br/ecommerce-cielo/reference/debito",
+  "status": 201,
+  "call": "create",
+  "body": {
+    "MerchantOrderId": "202301131052",
+    "Customer": {
+      "Name": "Aline de Souza",
+      "Identity": "12345678909",
+      "IdentityType": "CPF",
+      "Email": "alinedesouza@email.com.br",
+      "Birthdate": "1990-01-01",
+      "Address": {
+        "Street": "Alameda Xingu",
+        "Number": "512",
+        "Complement": "27 andar",
+        "ZipCode": "12345987",
+        "City": "São Paulo",
+        "State": "SP",
+        "Country": "BRA",
+        "AddressType": 0
+      },
+      "DeliveryAddress": {
+        "Street": "Alameda Xingu",
+        "Complement": "27 andar",
+        "ZipCode": "12345987",
+        "City": "São Paulo",
+        "State": "SP",
+        "Country": "BRA",
+        "AddressType": 0
+      }
+    },
+    "Payment": {
+      "DebitCard": {
+        "CardNumber": "123412******1234",
+        "Holder": "Aline De Souza",
+        "ExpirationDate": "12/2030",
+        "SaveCard": false,
+        "Brand": "Elo",
+        "CardOnFile": {
+          "Usage": "First"
+        },
+        "PaymentAccountReference": "0F1SUDQRGNNCIWKGAGXVNQ2KNX2Z1"
+      },
+      "Provider": "Simulado",
+      "AuthorizationCode": "098765",
+      "SoftDescriptor": "LojaTeste",
+      "Tid": "1126102144335",
+      "ProofOfSale": "870203",
+      "Authenticate": true,
+      "Eci": "5",
+      "ExternalAuthentication": {
+        "Cavv": "AAABB2gHA1B5EFNjWQcDAAAAAAB=",
+        "Xid": "Uk5ZanBHcWw2RjRCbEN5dGtiMTB=",
+        "Eci": "5",
+        "Version": "2.2.0",
+        "ReferenceId": "a24a5d87-b1a1-4aef-a37b-2f30b91274e6"
+      },
+      "Recurrent": false,
+      "Tip": false,
+      "SentOrderId": "20251126102144AADE35",
+      "Amount": 15700,
+      "ReceivedDate": "2025-11-26 10:21:44",
+      "CapturedAmount": 15700,
+      "CapturedDate": "2025-11-26 10:21:44",
+      "Status": 2,
+      "IsSplitted": false,
+      "ReturnMessage": "Operation Successful",
+      "ReturnCode": "6",
+      "PaymentId": "b85bc2ba-c322-41ca-ad43-a306bf816b43",
+      "Type": "DebitCard",
+      "Currency": "BRL",
+      "Country": "BRA",
+      "Links": [
+        {
+          "Method": "GET",
+          "Rel": "self",
+          "Href": "https://apiquerysandbox.cieloecommerce.cielo.com.br/1/sales/b85bc2ba-c322-41ca-ad43-a306bf816b43"
+        }
+      ],
+      "IsCryptoCurrencyNegotiation": false,
+      "SolutionType": "ExternalLinkPay"
+    }
+  }
+}

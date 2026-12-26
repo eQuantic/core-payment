@@ -30,8 +30,10 @@ using eQuantic.Payment.Models.Requests;
 var provider = factory.GetDefault();                 // IPaymentProviderFactory, from DI
 var response = await provider.Charges.CreateAsync(new CreateChargeRequest
 {
-    Amount = Money.Brl(49.90m),
-    Method = PaymentMethodType.Pix,
+    Amount      = Money.Brl(49.90m),
+    Method      = PaymentMethodType.Pix,
+    ReferenceId = "order-42",
+    Customer    = new CustomerRequest { Name = "João Silva", Email = "joao@example.com", Document = "123.456.789-09" },
 });
 
 if (response.Success)
@@ -39,6 +41,10 @@ if (response.Success)
     Console.WriteLine($"{response.Data!.Id} via {response.Provider.Key}");
 }
 ```
+
+Which gateway answers is configuration: the code above, and the reads, captures, cancels and refunds that
+follow, are the same on every one that takes the payment method. A suite in the repository runs that same code
+on every provider and version, against the answers each gateway's reference shows.
 
 ## What is in it
 
@@ -61,6 +67,49 @@ if (response.Success)
   the gateway's raw body for auditing. A failure can still carry what the gateway returned about the object:
   a declined charge comes back with its id and status.
 - **The registration**: `AddPayments(...)` and the `PaymentBuilder` the provider packages extend.
+
+## What each gateway needs
+
+What a gateway requires, and only you know, has a place in the request, with one meaning everywhere. Fill it in
+once and any gateway takes its part:
+
+- `CustomerIpAddress`: the customer's IP address.
+- `ReturnUrl`: where the customer's browser comes back to.
+- `CardDetails.Authentication`: what the 3-D Secure authentication of the card answered (`Eci`, `Cavv`, `Xid`,
+  the transaction ids and the version), or only the `Id` when the gateway's own authenticator made it.
+- `Customer.Address.Line1`: street, number and neighborhood, separated by commas (`Avenida Paulista, 1000, Bela
+  Vista`). Each gateway gets them in its own fields; a line with no number goes as `S/N`.
+
+A charge that lacks something its gateway requires in every case comes back, before anything is sent, as a failure
+with the code `payment_data_missing` that names the part to fill in:
+
+| Gateway | Required here |
+|---|---|
+| Pagar.me v5 | the customer, or the `CustomerId` of one it has |
+| Mercado Pago | the customer; for a card, its token and brand; for a boleto through the Orders API, the document and the address with its neighborhood |
+| PagSeguro / PagBank | the customer and their document; for a boleto, the address with its neighborhood; for a debit card, its authentication |
+| Cielo | a card's brand; for a debit card, its authentication; for a boleto, the address with its neighborhood and the bank (`CieloOptions.BoletoProvider`) |
+| Asaas | the customer, or the `CustomerId` of one it has; for a card's number, the customer's IP address, document, phone and address |
+| Efí Cobranças | for a card, its token |
+| Adyen | the amount of a capture |
+
+What depends on the merchant's contract is left for the gateway to judge, and its answer comes back.
+A `CustomerId`, a `CustomerIpAddress`, a `ReturnUrl` or a card's token left blank is one not given, so a form's empty
+field reaches no gateway.
+
+## Refunds, captures and cancels
+
+- `Refund.Status` says whether the customer has the money, whichever way the gateway gave it back: `Refunded` for a
+  refund that worked, whole or in part, and for a sale voided the same day; `Processing` while it is under way;
+  `Failed` when it was refused; `Canceled` when the refund itself was canceled. It is never `Paid` or
+  `PartiallyRefunded`, which describe a charge. The gateway's own word is in `ProviderStatus`, and how much went back
+  in `Amount`.
+- A refund with no amount gives the whole charge back; with one, that amount.
+- A capture takes the amount asked or nothing. Asaas and Mercado Pago's Orders API capture only the whole amount
+  authorized, so any other is refused with `partial_capture_unsupported` and nothing is captured.
+- The id a create returned works in every later call, before and after the customer pays.
+- What a gateway refuses, its credentials included, is a failed response and never an exception. Only a network
+  failure throws.
 
 ## MB WAY and Multibanco
 
@@ -123,5 +172,8 @@ a key too (`CustomerRequest.IdempotencyKey`): Stripe sends it, and the other gat
 | `eQuantic.Payment.Adyen` | Adyen | `Idempotency-Key`, the caller's or a fresh one |
 | `eQuantic.Payment.Asaas` | Asaas | none sent |
 | `eQuantic.Payment.Efi` | Efí (Gerencianet) | none sent |
+
+Stripe's requests are checked against the schema Stripe publishes, and in its test mode. The other gateways are
+checked against their documentation only, not against their sandboxes.
 
 Source, design notes and the other packages: [https://github.com/eQuantic/core-payment](https://github.com/eQuantic/core-payment).
