@@ -61,6 +61,17 @@ public class GatewayJsonTests
     public void Metadata_is_written_as_an_object()
         => Assert.Equal("""{"metadata":{"order":"9"}}""", JsonSerializer.Serialize(new Answer { Metadata = new() { ["order"] = "9" } }, Options));
 
+    [Fact]
+    public void Any_dictionary_with_text_keys_is_read_and_written()
+    {
+        const string json = """{"visa":1,"master":2}""";
+
+        var read = JsonSerializer.Deserialize<IReadOnlyDictionary<string, int>>(json, Options)!;
+
+        Assert.Equal(2, read["master"]);
+        Assert.Equal(json, JsonSerializer.Serialize(read, Options));
+    }
+
     private static Answer Read(string json) => JsonSerializer.Deserialize<Answer>(json, Options)!;
 
     private sealed class Answer

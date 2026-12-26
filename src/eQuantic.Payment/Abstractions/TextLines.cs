@@ -10,6 +10,9 @@ public static class TextLines
     /// </summary>
     public static IReadOnlyList<string> Wrap(string? text, int width, int count)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+
         if (string.IsNullOrWhiteSpace(text))
         {
             return [];

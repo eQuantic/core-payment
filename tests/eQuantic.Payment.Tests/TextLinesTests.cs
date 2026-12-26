@@ -33,4 +33,11 @@ public class TextLinesTests
 
         Assert.Equal([75, 75], lines.Select(line => line.Length));
     }
+
+    [Theory]
+    [InlineData(0, 2)]
+    [InlineData(-1, 2)]
+    [InlineData(75, -1)]
+    public void Lines_with_no_room_are_an_error_and_never_an_endless_loop(int width, int count)
+        => Assert.Throws<ArgumentOutOfRangeException>(() => TextLines.Wrap("Pay by the due date.", width, count));
 }

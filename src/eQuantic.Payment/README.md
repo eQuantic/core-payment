@@ -94,6 +94,8 @@ with the code `payment_data_missing` that names the part to fill in:
 | Adyen | the amount of a capture |
 
 What depends on the merchant's contract is left for the gateway to judge, and its answer comes back.
+A `CustomerId`, a `CustomerIpAddress`, a `ReturnUrl` or a card's token left blank is one not given, so a form's empty
+field reaches no gateway.
 
 ## Refunds, captures and cancels
 

@@ -17,7 +17,7 @@ public sealed class CreateChargeRequest
     /// The gateway's id of a customer created earlier (<c>Customers.CreateAsync</c>). Required to charge a payment
     /// method saved for that customer (<see cref="CardDetails.PaymentMethodId"/>).
     /// </summary>
-    public string? CustomerId { get; init; }
+    public string? CustomerId { get; init => field = OptionalText.OrNull(value); }
 
     /// <summary>
     /// Charges with the customer away, as a renewal does, against a saved payment method. A card that would ask
@@ -46,14 +46,14 @@ public sealed class CreateChargeRequest
     /// The IP address of the customer's device, never your server's. Asaas requires it to charge a card's number; Adyen
     /// and Mercado Pago use it against fraud. Gateways that have no use for it ignore it.
     /// </summary>
-    public string? CustomerIpAddress { get; init; }
+    public string? CustomerIpAddress { get; init => field = OptionalText.OrNull(value); }
 
     /// <summary>
     /// Where the customer's browser comes back to after a page of the gateway or of the card's bank. Adyen requires one
     /// on every charge and gets a stand-in when this is left out, which only a charge that redirects would ever use.
     /// Gateways that take none ignore it, and Stripe gets its own from the browser.
     /// </summary>
-    public string? ReturnUrl { get; init; }
+    public string? ReturnUrl { get; init => field = OptionalText.OrNull(value); }
 
     /// <summary>
     /// What the charge is for. Where the gateway prints it on the card's statement, it is cut to what fits there.
@@ -95,13 +95,13 @@ public sealed class CardDetails
     /// Provider single-use card token (Stripe <c>tok_xxx</c>). When set, the raw card fields are ignored. A Stripe
     /// <c>pm_xxx</c> here is charged as <see cref="PaymentMethodId"/>, as 1.x documented.
     /// </summary>
-    public string? Token { get; init; }
+    public string? Token { get; init => field = OptionalText.OrNull(value); }
 
     /// <summary>
     /// A payment method saved for <see cref="CreateChargeRequest.CustomerId"/> (Stripe <c>pm_xxx</c>, from
     /// <c>PaymentMethods.SetupAsync</c>). When set, <see cref="Token"/> and the raw card fields are ignored.
     /// </summary>
-    public string? PaymentMethodId { get; init; }
+    public string? PaymentMethodId { get; init => field = OptionalText.OrNull(value); }
 
     public string? Number { get; init; }
     public string? HolderName { get; init; }
@@ -138,25 +138,25 @@ public sealed class CardAuthentication
     /// The authenticator's own id for the authentication: PagBank's <c>3DS_…</c>, Cielo's <c>ReferenceID</c>, the
     /// <c>transaction_id</c> of Pagar.me's 3DS.
     /// </summary>
-    public string? Id { get; init; }
+    public string? Id { get; init => field = OptionalText.OrNull(value); }
 
     /// <summary>The electronic commerce indicator, such as <c>05</c>: how far the customer was authenticated.</summary>
-    public string? Eci { get; init; }
+    public string? Eci { get; init => field = OptionalText.OrNull(value); }
 
     /// <summary>The cryptogram that proves the authentication (CAVV, or AAV on Mastercard).</summary>
-    public string? Cavv { get; init; }
+    public string? Cavv { get; init => field = OptionalText.OrNull(value); }
 
     /// <summary>The transaction id some authenticators return beside the cryptogram (XID).</summary>
-    public string? Xid { get; init; }
+    public string? Xid { get; init => field = OptionalText.OrNull(value); }
 
     /// <summary>The id the card network's directory server gave the authentication (<c>dsTransID</c>).</summary>
-    public string? DirectoryServerTransactionId { get; init; }
+    public string? DirectoryServerTransactionId { get; init => field = OptionalText.OrNull(value); }
 
     /// <summary>The version of the protocol, such as <c>2.2.0</c>.</summary>
-    public string? Version { get; init; }
+    public string? Version { get; init => field = OptionalText.OrNull(value); }
 
     /// <summary>Whether it carries a result a gateway can check: an <see cref="Id"/>, an <see cref="Eci"/> or a <see cref="Cavv"/>.</summary>
-    public bool HasResult => !string.IsNullOrWhiteSpace(Id) || !string.IsNullOrWhiteSpace(Eci) || !string.IsNullOrWhiteSpace(Cavv);
+    public bool HasResult => (Id ?? Eci ?? Cavv) is not null;
 }
 
 public sealed class PixDetails

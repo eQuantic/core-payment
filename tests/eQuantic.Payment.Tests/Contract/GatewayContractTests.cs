@@ -61,6 +61,64 @@ public class GatewayContractTests
         AssertPayable(contract, response.Data);
     }
 
+    /// <summary>A form or a DTO left blank is a value not given: it reaches no gateway, and hides nothing filled in beside it.</summary>
+    [Theory]
+    [MemberData(nameof(EveryMethodOfEveryGateway))]
+    public async Task What_was_left_blank_is_what_was_not_given(string name, PaymentMethodType method)
+    {
+        var absent = await Sent(null);
+
+        Assert.Equal(absent, await Sent(""));
+        Assert.Equal(absent, await Sent("  "));
+
+        async Task<IReadOnlyList<string>> Sent(string? optional)
+        {
+            var contract = Gateways.Named(name);
+            var gateway = new DocumentedGateway();
+            contract.Creates.FirstOrDefault(create => create.Method == method).Exchange?.Answers(gateway);
+
+            var response = await contract.Build(gateway).Charges.CreateAsync(Charge(method, optional), CancellationToken.None);
+
+            return [.. gateway.Sent.Select(sent => $"{sent.Method} {WithoutEfisOwnId(sent.Path)} {sent.Body}"), $"{response.Success} {response.Error?.Code} {response.Error?.Message}"];
+        }
+
+        // Efí's Pix is created at an address with an id made for each call.
+        static string WithoutEfisOwnId(string path) => path.StartsWith("/v2/cob/", StringComparison.Ordinal) ? "/v2/cob/*" : path;
+
+        static CreateChargeRequest Charge(PaymentMethodType method, string? optional) => new()
+        {
+            Amount = Money.Brl(150),
+            Method = method,
+            Customer = TestCharge.Customer(),
+            CustomerId = optional,
+            CustomerIpAddress = optional,
+            ReturnUrl = optional,
+            ReferenceId = "order-9",
+            IdempotencyKey = "attempt-9:create",
+            AttemptedAt = TestCharge.AttemptedAt,
+            Card = method is not (PaymentMethodType.CreditCard or PaymentMethodType.DebitCard) ? null : new CardDetails
+            {
+                Token = optional,
+                PaymentMethodId = optional,
+                Number = "4111111111111111",
+                HolderName = "GORBADOC OLDBUCK",
+                ExpirationMonth = 12,
+                ExpirationYear = 2030,
+                Cvv = "123",
+                Brand = "visa",
+                Authentication = new CardAuthentication
+                {
+                    Id = "3ds_abc",
+                    Eci = optional,
+                    Cavv = optional,
+                    Xid = optional,
+                    DirectoryServerTransactionId = optional,
+                    Version = optional,
+                },
+            },
+        };
+    }
+
     [Theory]
     [MemberData(nameof(EveryGateway))]
     public async Task The_id_a_creation_returned_reads_the_same_charge(string name)
