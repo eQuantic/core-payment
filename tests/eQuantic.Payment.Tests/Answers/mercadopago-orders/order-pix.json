@@ -1,0 +1,57 @@
+{
+  "page": "https://www.mercadopago.com.br/developers/pt/reference/online-payments/checkout-api/create-order/post",
+  "status": 201,
+  "call": "create",
+  "body": {
+    "id": "ORDTST01KB00C5QRFKWERZQW5D6THPYQ",
+    "type": "online",
+    "processing_mode": "automatic",
+    "external_reference": "ext_ref_1234",
+    "total_amount": "100.00",
+    "integration_data": {
+      "application_id": "874203390251070",
+      "sponsor": {}
+    },
+    "created_date": "2025-11-26T11:56:55.928Z",
+    "last_updated_date": "2025-11-26T11:56:57.089Z",
+    "country_code": "BR",
+    "status": "action_required",
+    "status_detail": "waiting_transfer",
+    "capture_mode": "automatic_async",
+    "shipment": {
+      "address": {
+        "zip_code": "11034430",
+        "street_name": "Av. Paulista",
+        "street_number": "100",
+        "neighborhood": "Bonfim",
+        "city": "SAO PAULO",
+        "state": "SP",
+        "complement": "101"
+      }
+    },
+    "transactions": {
+      "payments": [
+        {
+          "id": "PAY01KB00C5QRFKWERZQW5DX6XMMJ",
+          "amount": "50.00",
+          "taxes_amount": "0.50",
+          "reference_id": "00076axsfl",
+          "status": "action_required",
+          "status_detail": "waiting_transfer",
+          "expiration_time": "P1D",
+          "payment_method": {
+            "id": "pix",
+            "type": "bank_transfer",
+            "installment_amount": "8.30",
+            "ticket_url": "https://www.mercadopago.com.br/sandbox/payments/************/ticket?caller_id={caller_id}&hash=4a865945-4f4a-4c48-ab34-b26d2daa730e",
+            "qr_code": "************14br.gov.bcb.pix0136b76aa9c2-2ec4-4110-954e-ebfe34f05b615204000053039865406100.005802BR5918TESTUSER**************Sao Paulo62250521mpqrinter13468668312963045106",
+            "qr_code_base64": "iVBORw0KGgoAAAANSUh******Jggg==",
+            "e2e_id": "PIXE18236120202509281610s04cf5a1234",
+            "transaction_security": {}
+          },
+          "date_of_expiration": "2025-11-27T11:56:55.983+00:00"
+        }
+      ]
+    }
+  }
+}

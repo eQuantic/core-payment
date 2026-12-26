@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using eQuantic.Payment.Asaas.V3.Models;
 using eQuantic.Payment.Http;
 
@@ -12,12 +11,7 @@ namespace eQuantic.Payment.Asaas.V3;
 /// </summary>
 public class AsaasV3Client(HttpClient httpClient) : PaymentHttpClientBase(httpClient)
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        NumberHandling = JsonNumberHandling.AllowReadingFromString,
-    };
+    private static readonly JsonSerializerOptions SerializerOptions = GatewayJson.Options(JsonNamingPolicy.CamelCase);
 
     protected override JsonSerializerOptions JsonOptions => SerializerOptions;
 

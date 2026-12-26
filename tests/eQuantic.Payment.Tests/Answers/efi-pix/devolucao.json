@@ -1,0 +1,14 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-pix/gestao-de-pix",
+  "status": 201,
+  "call": "refund",
+  "body": {
+    "id": "123456",
+    "rtrId": "D12345678202009091000abcde123456",
+    "valor": "7.89",
+    "horario": {
+      "solicitacao": "2020-09-11T15:25:59.411Z"
+    },
+    "status": "EM_PROCESSAMENTO"
+  }
+}

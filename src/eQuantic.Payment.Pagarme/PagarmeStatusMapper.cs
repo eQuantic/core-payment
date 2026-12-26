@@ -75,9 +75,39 @@ internal static class PagarmeStatusMapper
         "paid" => PaymentStatus.Paid,
         "waiting_payment" => PaymentStatus.Pending,
         "refunded" => PaymentStatus.Refunded,
-        "pending_refund" => PaymentStatus.PartiallyRefunded,
+        "pending_refund" => PaymentStatus.Processing,
         "refused" => PaymentStatus.Failed,
         "chargedback" => PaymentStatus.Chargeback,
+        _ => PaymentStatus.Unknown,
+    };
+
+    /// <summary>
+    /// What a v5 cancel or refund (<c>DELETE /charges/{id}</c>) did with the money. The transaction says it; without
+    /// one, a canceled charge is one whose customer has the money back, or was never charged.
+    /// </summary>
+    public static PaymentStatus RefundFromV5(string? chargeStatus, string? transactionStatus) => transactionStatus?.ToLowerInvariant() switch
+    {
+        "refunded" or "partial_refunded" or "voided" or "partial_void" => PaymentStatus.Refunded,
+        "pending_refund" or "waiting_cancellation" => PaymentStatus.Processing,
+        "error_on_refunding" or "error_on_voiding" or "with_error" or "failed" => PaymentStatus.Failed,
+        _ => chargeStatus?.ToLowerInvariant() switch
+        {
+            "canceled" => PaymentStatus.Refunded,
+            "processing" or "pending" => PaymentStatus.Processing,
+            "failed" => PaymentStatus.Failed,
+            _ => PaymentStatus.Unknown,
+        },
+    };
+
+    /// <summary>
+    /// What a v4 refund did with the money. A transaction refunded in part stays <c>paid</c>, so that is what a partial
+    /// refund that worked answers.
+    /// </summary>
+    public static PaymentStatus RefundFromV4(string? transactionStatus) => transactionStatus?.ToLowerInvariant() switch
+    {
+        "refunded" or "paid" => PaymentStatus.Refunded,
+        "pending_refund" or "processing" => PaymentStatus.Processing,
+        "refused" => PaymentStatus.Failed,
         _ => PaymentStatus.Unknown,
     };
 }

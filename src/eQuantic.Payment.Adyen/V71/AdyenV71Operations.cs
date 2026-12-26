@@ -60,7 +60,12 @@ internal sealed class AdyenV71Operations(AdyenClientV71 client, ProviderInfo inf
 
     public async Task<PaymentResponse<Charge>> CaptureAsync(CaptureRequest request, CancellationToken cancellationToken = default)
     {
-        // Adyen requires an amount to capture; it is included when supplied and otherwise omitted (Adyen then rejects it).
+        // Adyen captures an amount, never "what was authorized", and has no read by id to find that out.
+        if (request.Amount is null)
+        {
+            return MissingPaymentData.Refuse<Charge>(info, $"{nameof(CaptureRequest)}.{nameof(CaptureRequest.Amount)}", "to capture a charge");
+        }
+
         var body = new AdyenCaptureRequest
         {
             MerchantAccount = merchantAccount,
@@ -84,15 +89,18 @@ internal sealed class AdyenV71Operations(AdyenClientV71 client, ProviderInfo inf
 
     async Task<PaymentResponse<Refund>> IRefundOperations.CreateAsync(RefundRequest request, CancellationToken cancellationToken)
     {
-        // Adyen requires an amount to refund; it is included when supplied and otherwise omitted (Adyen then rejects it).
-        var body = new AdyenRefundRequest
-        {
-            MerchantAccount = merchantAccount,
-            Amount = ToAmount(request.Amount),
-            Reference = request.ChargeId,
-        };
-
-        var result = await client.RefundAsync(request.ChargeId, body, request.IdempotencyKey, cancellationToken).ConfigureAwait(false);
+        // A refund requires an amount there; a full one is a reversal, which takes none.
+        var result = request.Amount is null
+            ? await client.ReverseAsync(
+                request.ChargeId,
+                new AdyenReversalRequest { MerchantAccount = merchantAccount, Reference = request.ChargeId },
+                request.IdempotencyKey,
+                cancellationToken).ConfigureAwait(false)
+            : await client.RefundAsync(
+                request.ChargeId,
+                new AdyenRefundRequest { MerchantAccount = merchantAccount, Amount = ToAmount(request.Amount), Reference = request.ChargeId },
+                request.IdempotencyKey,
+                cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess || result.Data is null)
         {
             return PaymentResponse<Refund>.Fail(info, AdyenErrorMapper.ToError(result), result.RawBody);

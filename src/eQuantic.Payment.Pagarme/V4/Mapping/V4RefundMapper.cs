@@ -19,7 +19,7 @@ public sealed class V4RefundMapper : IMapper<V4TransactionResponse, Refund>
                 Id = source.Id.ToString(),
                 ChargeId = source.Id.ToString(),
                 Amount = Money.FromCents(source.RefundedAmount ?? source.Amount),
-                Status = PagarmeStatusMapper.FromV4(source.Status),
+                Status = PagarmeStatusMapper.RefundFromV4(source.Status),
                 ProviderStatus = source.Status,
                 CreatedAt = source.DateCreated,
             };

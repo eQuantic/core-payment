@@ -27,6 +27,28 @@ public sealed class CieloCustomerRequest
 
     /// <summary><c>CPF</c> | <c>CNPJ</c>.</summary>
     public string? IdentityType { get; set; }
+
+    /// <summary>Required for a boleto.</summary>
+    public CieloAddressRequest? Address { get; set; }
+}
+
+/// <summary>The buyer's address.</summary>
+public sealed class CieloAddressRequest
+{
+    public string? Street { get; set; }
+    public string? Number { get; set; }
+    public string? Complement { get; set; }
+    public string? ZipCode { get; set; }
+
+    /// <summary>Neighborhood (bairro).</summary>
+    public string? District { get; set; }
+
+    public string? City { get; set; }
+
+    /// <summary>UF (e.g. <c>SP</c>).</summary>
+    public string? State { get; set; }
+
+    public string? Country { get; set; }
 }
 
 /// <summary>Payment block of the sale request. Boleto fields are flat on this object (no sub-object).</summary>
@@ -38,7 +60,10 @@ public sealed class CieloPaymentRequest
     /// <summary>Amount in centavos.</summary>
     public long Amount { get; set; }
 
-    /// <summary>Acquirer/bank provider; required for boleto/debit (e.g. <c>Bradesco2</c>, <c>Simulado</c>).</summary>
+    /// <summary>
+    /// Who processes the payment. Required for a boleto (<c>Bradesco2</c> | <c>BancoDoBrasil3</c>) and a Pix
+    /// (<c>Cielo2</c>, or <c>Simulado</c> in the sandbox).
+    /// </summary>
     public string? Provider { get; set; }
 
     /// <summary>Number of installments (card only); <c>1</c> = à vista.</summary>
@@ -55,6 +80,15 @@ public sealed class CieloPaymentRequest
 
     /// <summary>Debit card data (when <see cref="Type"/> is <c>DebitCard</c>).</summary>
     public CieloCardRequest? DebitCard { get; set; }
+
+    /// <summary>Whether the card was authenticated with 3-D Secure before this request. Required for a debit card.</summary>
+    public bool? Authenticate { get; set; }
+
+    /// <summary>The result of that authentication.</summary>
+    public CieloExternalAuthentication? ExternalAuthentication { get; set; }
+
+    /// <summary>The Pix code to create (Pix only).</summary>
+    public CieloQrCode? QrCode { get; set; }
 
     /// <summary>Boleto due date, format <c>YYYY-MM-DD</c> (boleto only).</summary>
     public string? ExpirationDate { get; set; }
@@ -83,4 +117,27 @@ public sealed class CieloCardRequest
 
     /// <summary>Stored/tokenized card id (used instead of the raw PAN fields).</summary>
     public string? CardToken { get; set; }
+}
+
+/// <summary>The result of a 3-D Secure authentication made before the sale.</summary>
+public sealed class CieloExternalAuthentication
+{
+    /// <summary>Electronic Commerce Indicator, a number here: <c>5</c>, not <c>05</c>.</summary>
+    public int? Eci { get; set; }
+
+    public string? Cavv { get; set; }
+    public string? Xid { get; set; }
+
+    /// <summary>The authentication's request id (GUID).</summary>
+    public string? ReferenceID { get; set; }
+
+    /// <summary>The protocol's version, e.g. <c>2.2.0</c>.</summary>
+    public string? Version { get; set; }
+}
+
+/// <summary>The code of a Pix.</summary>
+public sealed class CieloQrCode
+{
+    /// <summary>For how long it can be paid, in seconds.</summary>
+    public long? Expiration { get; set; }
 }

@@ -47,4 +47,10 @@ internal static class MercadoPagoConventions
         var parts = name.Trim().Split(' ', 2);
         return parts.Length == 2 ? (parts[0], parts[1]) : (parts[0], null);
     }
+
+    /// <summary>The offset of Brasília's time, which has had no daylight saving time since 2019.</summary>
+    public static readonly TimeSpan BrazilOffset = TimeSpan.FromHours(-3);
+
+    /// <summary>The last second of a day in Brazil: a boleto is payable through the end of its due date.</summary>
+    public static DateTimeOffset EndOfDay(DateOnly date) => new(date.ToDateTime(new TimeOnly(23, 59, 59)), BrazilOffset);
 }

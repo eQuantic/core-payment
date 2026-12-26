@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using eQuantic.Payment.Cielo.V3.Models;
 using eQuantic.Payment.Http;
 
@@ -14,13 +13,10 @@ namespace eQuantic.Payment.Cielo.V3;
 /// </summary>
 public class CieloClient : PaymentHttpClientBase
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new()
+    // Cielo API 3.0 uses PascalCase keys (MerchantOrderId, Payment, CreditCard, QrCodeString, ...).
+    private static readonly JsonSerializerOptions SerializerOptions = new(GatewayJson.Options(naming: null))
     {
-        // Cielo API 3.0 uses PascalCase keys (MerchantOrderId, Payment, CreditCard, QrCodeString, ...).
-        PropertyNamingPolicy = null,
         PropertyNameCaseInsensitive = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        NumberHandling = JsonNumberHandling.AllowReadingFromString,
     };
 
     private readonly string _queryBaseUrl;

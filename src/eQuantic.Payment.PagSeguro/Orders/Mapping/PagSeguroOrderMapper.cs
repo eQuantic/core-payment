@@ -6,8 +6,9 @@ using eQuantic.Payment.PagSeguro.Orders.Models;
 namespace eQuantic.Payment.PagSeguro.Orders.Mapping;
 
 /// <summary>
-/// Maps a PagSeguro order to the unified <see cref="Charge"/>. Card/boleto orders project their first charge;
-/// PIX orders (no charge) project the first QR code, using the order id as the unified <c>Charge.Id</c>.
+/// Maps a PagSeguro order to the unified <see cref="Charge"/>: its charge, or its QR code when it was asked for the way
+/// now deprecated and nobody paid it yet. A PIX keeps the order's id as the unified <c>Charge.Id</c>, before and after
+/// it is paid; a card or a boleto has the charge's own.
 /// </summary>
 public sealed class PagSeguroOrderMapper(IMapperFactory mapperFactory) : IMapper<PagSeguroOrderResponse, Charge>
 {
@@ -21,10 +22,14 @@ public sealed class PagSeguroOrderMapper(IMapperFactory mapperFactory) : IMapper
         var charge = source.Charges?.FirstOrDefault();
         if (charge is not null)
         {
-            return mapperFactory.GetMapper<PagSeguroChargeResponse, Charge>().Map(charge);
+            var context = new PagSeguroChargeContext
+            {
+                ChargeId = PagSeguroChargeMapper.FromType(charge.PaymentMethod?.Type) == PaymentMethodType.Pix ? source.Id : null,
+            };
+            return mapperFactory.GetMapper<PagSeguroChargeResponse, Charge, PagSeguroChargeContext>(context).Map(charge);
         }
 
-        var qr = source.QrCodes?.FirstOrDefault();
+        var qr = source.QrCodes?.FirstOrDefault() ?? source.QrCode?.FirstOrDefault();
         if (qr is null)
         {
             return null;

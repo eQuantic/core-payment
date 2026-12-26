@@ -1,0 +1,16 @@
+{
+  "page": "https://docs.adyen.com/online-payments/capture",
+  "status": 201,
+  "call": "capture",
+  "body": {
+    "merchantAccount": "YOUR_MERCHANT_ACCOUNT",
+    "paymentPspReference": "WNS7WQ756L2GWR82",
+    "pspReference": "JDD6LKT8MBLZNN84",
+    "reference": "YOUR_UNIQUE_REFERENCE",
+    "status": "received",
+    "amount": {
+      "currency": "EUR",
+      "value": 2500
+    }
+  }
+}

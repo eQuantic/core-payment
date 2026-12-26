@@ -1,0 +1,74 @@
+{
+  "page": "https://www.mercadopago.com.br/developers/pt/reference/online-payments/checkout-api-payments/get-payment/get",
+  "status": 200,
+  "call": "read",
+  "body": {
+    "id": 1,
+    "date_created": "2017-08-31T11:26:38.000Z",
+    "date_approved": "2017-08-31T11:26:38.000Z",
+    "date_last_updated": "2017-08-31T11:26:38.000Z",
+    "date_of_expiration": "",
+    "money_release_date": "2017-09-14T11:26:38.000Z",
+    "operation_type": "",
+    "issuer_id": "",
+    "payment_method": {
+      "data": {
+        "threeds": "NOT_AUTHENTICATED"
+      },
+      "id": "visa",
+      "issuer_id": "12518",
+      "type": "credit_card"
+    },
+    "payment_method_id": "visa",
+    "payment_type_id": "credit_card",
+    "status": "approved",
+    "status_detail": "accredited",
+    "currency_id": "BRL",
+    "description": "Pago Pizza",
+    "live_mode": false,
+    "sponsor_id": "",
+    "authorization_code": "",
+    "money_release_schema": "",
+    "counter_currency": "",
+    "collector_id": 2,
+    "payer": {
+      "id": 123,
+      "email": "test_payer@example.com",
+      "identification": {
+        "type": "CPF",
+        "number": "19119119100"
+      },
+      "type": "customer"
+    },
+    "metadata": {},
+    "additional_info": {},
+    "external_reference": "MP0001",
+    "transaction_amount": "24.50",
+    "transaction_amount_refunded": 0,
+    "coupon_amount": 0,
+    "differential_pricing_id": "",
+    "deduction_schema": "",
+    "transaction_details": {
+      "net_received_amount": 250,
+      "total_paid_amount": "50.00",
+      "overpaid_amount": 0,
+      "external_resource_url": "",
+      "installment_amount": 250,
+      "financial_institution": "",
+      "payment_method_reference_id": "",
+      "payable_deferral_period": "",
+      "acquirer_reference": ""
+    },
+    "captured": false,
+    "binary_mode": false,
+    "call_for_authorize_id": "",
+    "statement_descriptor": "",
+    "installments": 1,
+    "card": {},
+    "notification_url": "",
+    "processing_mode": "",
+    "merchant_account_id": "",
+    "acquirer": "",
+    "merchant_number": ""
+  }
+}

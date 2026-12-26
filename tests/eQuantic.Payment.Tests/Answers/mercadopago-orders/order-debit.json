@@ -1,0 +1,48 @@
+{
+  "page": "https://www.mercadopago.com.br/developers/pt/reference/online-payments/checkout-api/create-order/post",
+  "status": 201,
+  "call": "create",
+  "body": {
+    "id": "ORDTST01KB0JDVXYPD6HPP2HSJDKH8FG",
+    "type": "online",
+    "processing_mode": "automatic",
+    "external_reference": "ext_ref_123",
+    "total_amount": "100.00",
+    "total_paid_amount": "100.00",
+    "integration_data": {
+      "application_id": "01010182923271683",
+      "sponsor": {}
+    },
+    "created_date": "2025-11-26T17:12:25.791Z",
+    "last_updated_date": "2025-11-26T17:12:27.093Z",
+    "country_code": "BRA",
+    "status": "processed",
+    "status_detail": "accredited",
+    "capture_mode": "automatic_async",
+    "transactions": {
+      "payments": [
+        {
+          "id": "PAY01KB0JDVXYPD6HPP2HSMJS11QN",
+          "amount": "100.00",
+          "paid_amount": "100.00",
+          "taxes_amount": "0.50",
+          "reference_id": "00076ggggg",
+          "status": "processed",
+          "status_detail": "accredited",
+          "payment_method": {
+            "id": "debelo",
+            "type": "debit_card",
+            "token": "<TOKEN>",
+            "installment_amount": "8.30",
+            "transaction_security": {
+              "validation": "never"
+            }
+          }
+        }
+      ]
+    },
+    "config": {
+      "online": {}
+    }
+  }
+}

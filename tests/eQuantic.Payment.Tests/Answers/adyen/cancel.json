@@ -1,0 +1,12 @@
+{
+  "page": "https://docs.adyen.com/online-payments/cancel",
+  "status": 201,
+  "call": "cancel",
+  "body": {
+    "merchantAccount": "ADYEN_MERCHANT_ACCOUNT",
+    "paymentPspReference": "XB7XNCQ8HXSKGK82",
+    "pspReference": "JDD6LKT8MBLZNN84",
+    "reference": "YOUR_UNIQUE_REFERENCE",
+    "status": "received"
+  }
+}

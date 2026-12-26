@@ -6,9 +6,17 @@ using eQuantic.Payment.Models.Results;
 
 namespace eQuantic.Payment.Cielo.V3.Mapping;
 
-/// <summary>Maps a Cielo sale (create/get response) to the unified <see cref="Charge"/>.</summary>
-public sealed class CieloChargeMapper : IMapper<CieloSaleResponse, Charge>
+/// <summary>The moment a sale was made, on the answer to its creation. Cielo dates its answers without a time zone.</summary>
+public sealed class CieloChargeContext
 {
+    public DateTimeOffset? CreatedAt { get; init; }
+}
+
+/// <summary>Maps a Cielo sale (create/get response) to the unified <see cref="Charge"/>.</summary>
+public sealed class CieloChargeMapper : IMapper<CieloSaleResponse, Charge, CieloChargeContext>
+{
+    public CieloChargeContext? Context { get; set; }
+
     public Charge? Map(CieloSaleResponse? source)
     {
         var payment = source?.Payment;
@@ -24,7 +32,9 @@ public sealed class CieloChargeMapper : IMapper<CieloSaleResponse, Charge>
         {
             Id = payment.PaymentId ?? string.Empty,
             ReferenceId = source?.MerchantOrderId,
-            Status = CieloStatusMapper.FromCode(payment.Status),
+            Status = method == PaymentMethodType.Boleto
+                ? CieloStatusMapper.FromBoletoCode(payment.Status)
+                : CieloStatusMapper.FromCode(payment.Status),
             ProviderStatus = payment.Status.ToString(CultureInfo.InvariantCulture),
             Amount = Money.FromCents(payment.Amount, payment.Currency ?? Money.DefaultCurrency),
             Method = method,
@@ -36,6 +46,7 @@ public sealed class CieloChargeMapper : IMapper<CieloSaleResponse, Charge>
                     QrCodeImageUrl = payment.QrCodeBase64Image is { Length: > 0 } b64
                         ? $"data:image/png;base64,{b64}"
                         : null,
+                    ExpiresAt = payment.QrCode?.Expiration is { } seconds ? Context?.CreatedAt?.AddSeconds(seconds) : null,
                 }
                 : null,
             Boleto = method == PaymentMethodType.Boleto

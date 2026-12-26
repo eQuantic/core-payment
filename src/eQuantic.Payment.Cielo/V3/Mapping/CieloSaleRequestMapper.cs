@@ -1,3 +1,4 @@
+using System.Globalization;
 using eQuantic.Mapper;
 using eQuantic.Payment.Cielo.V3.Models;
 using eQuantic.Payment.Models;
@@ -9,8 +10,13 @@ namespace eQuantic.Payment.Cielo.V3.Mapping;
 /// Maps the unified <see cref="CreateChargeRequest"/> to a Cielo create-sale request. Card data goes into
 /// <c>Payment.CreditCard</c>/<c>Payment.DebitCard</c>; PIX and boleto are expressed via <c>Payment.Type</c>.
 /// </summary>
-public sealed class CieloSaleRequestMapper : IMapper<CreateChargeRequest, CieloSaleRequest>
+public sealed class CieloSaleRequestMapper : IMapper<CreateChargeRequest, CieloSaleRequest, CieloSaleContext>
 {
+    /// <summary>The most characters in a boleto's instructions.</summary>
+    private const int InstructionsLength = 255;
+
+    public CieloSaleContext? Context { get; set; }
+
     public CieloSaleRequest? Map(CreateChargeRequest? source)
     {
         if (source is null)
@@ -31,20 +37,26 @@ public sealed class CieloSaleRequestMapper : IMapper<CreateChargeRequest, CieloS
                 payment.Capture = source.Capture;
                 payment.SoftDescriptor = ToSoftDescriptor(source.Description);
                 payment.CreditCard = MapCard(source.Card);
+                MapAuthentication(source.Card?.Authentication, payment);
                 break;
 
             case PaymentMethodType.DebitCard:
                 payment.SoftDescriptor = ToSoftDescriptor(source.Description);
                 payment.DebitCard = MapCard(source.Card);
+                MapAuthentication(source.Card?.Authentication, payment);
                 break;
 
             case PaymentMethodType.Boleto:
                 payment.ExpirationDate = source.Boleto?.DueDate?.ToString("yyyy-MM-dd");
-                payment.Instructions = source.Boleto?.Instructions;
+                payment.Instructions = source.Boleto?.Instructions is { Length: > InstructionsLength } instructions
+                    ? instructions[..InstructionsLength]
+                    : source.Boleto?.Instructions;
+                payment.Provider = Context?.BoletoProvider;
                 break;
 
             case PaymentMethodType.Pix:
-            default:
+                payment.Provider = Context?.PixProvider ?? CieloDefaults.PixProvider;
+                payment.QrCode = new CieloQrCode { Expiration = (long)(source.Pix?.ExpiresIn ?? TimeSpan.FromHours(1)).TotalSeconds };
                 break;
         }
 
@@ -70,7 +82,7 @@ public sealed class CieloSaleRequestMapper : IMapper<CreateChargeRequest, CieloS
         // A token references a previously stored card; otherwise send the raw PAN fields.
         if (card.Token is { } token)
         {
-            return new CieloCardRequest { CardToken = token, Brand = card.Brand };
+            return new CieloCardRequest { CardToken = token, Brand = CieloV3Wire.ToBrand(card.Brand) };
         }
 
         return new CieloCardRequest
@@ -79,7 +91,25 @@ public sealed class CieloSaleRequestMapper : IMapper<CreateChargeRequest, CieloS
             Holder = card.HolderName,
             ExpirationDate = $"{card.ExpirationMonth:D2}/{card.ExpirationYear:D4}",
             SecurityCode = card.Cvv,
-            Brand = card.Brand,
+            Brand = CieloV3Wire.ToBrand(card.Brand),
+        };
+    }
+
+    private static void MapAuthentication(CardAuthentication? authentication, CieloPaymentRequest payment)
+    {
+        if (authentication is not { HasResult: true })
+        {
+            return;
+        }
+
+        payment.Authenticate = true;
+        payment.ExternalAuthentication = new CieloExternalAuthentication
+        {
+            Eci = int.TryParse(authentication.Eci, NumberStyles.None, CultureInfo.InvariantCulture, out var eci) ? eci : null,
+            Cavv = authentication.Cavv,
+            Xid = authentication.Xid,
+            ReferenceID = authentication.Id,
+            Version = authentication.Version,
         };
     }
 
@@ -101,6 +131,19 @@ public sealed class CieloSaleRequestMapper : IMapper<CreateChargeRequest, CieloS
                 DocumentType.Cnpj => "CNPJ",
                 _ => null,
             },
+            Address = customer.Address is { } address
+                ? new CieloAddressRequest
+                {
+                    Street = address.Street,
+                    Number = address.NumberOrNone,
+                    Complement = address.Line2,
+                    ZipCode = address.ZipCode,
+                    District = address.Neighborhood,
+                    City = address.City,
+                    State = address.State,
+                    Country = address.Country == "BR" ? "BRA" : address.Country,
+                }
+                : null,
         };
     }
 

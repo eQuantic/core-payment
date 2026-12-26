@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using eQuantic.Payment.Http;
 using eQuantic.Payment.Pagarme.V4.Models;
 
@@ -11,12 +10,7 @@ namespace eQuantic.Payment.Pagarme.V4;
 /// </summary>
 public class PagarmeClientV4(HttpClient httpClient, string apiKey) : PaymentHttpClientBase(httpClient)
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        NumberHandling = JsonNumberHandling.AllowReadingFromString,
-    };
+    private static readonly JsonSerializerOptions SerializerOptions = GatewayJson.Options(JsonNamingPolicy.SnakeCaseLower);
 
     protected override JsonSerializerOptions JsonOptions => SerializerOptions;
 

@@ -9,10 +9,12 @@ namespace eQuantic.Payment.Cielo.V3.Mapping;
 /// <summary>
 /// Maps the flat void response (<c>PUT /1/sales/{id}/void</c>) to the unified <see cref="Refund"/>. Cielo uses the
 /// void endpoint for both cancellation (was authorized, status <c>10</c>) and refund (was captured, status <c>11</c>).
-/// The response echoes no id/amount, so the operations layer injects the charge id and refunded amount.
+/// The customer has the money back in both. The response echoes no id/amount, so they come from the context.
 /// </summary>
-public sealed class CieloRefundMapper : IMapper<CieloReturnResponse, Refund>
+public sealed class CieloRefundMapper : IMapper<CieloReturnResponse, Refund, CieloReturnContext>
 {
+    public CieloReturnContext? Context { get; set; }
+
     public Refund? Map(CieloReturnResponse? source)
     {
         if (source is null)
@@ -22,9 +24,10 @@ public sealed class CieloRefundMapper : IMapper<CieloReturnResponse, Refund>
 
         return new Refund
         {
-            Id = string.Empty,
-            ChargeId = string.Empty,
-            Status = CieloStatusMapper.FromCode(source.Status),
+            Id = Context?.ChargeId ?? string.Empty,
+            ChargeId = Context?.ChargeId ?? string.Empty,
+            Amount = Context?.Amount,
+            Status = CieloStatusMapper.RefundFromCode(source.Status),
             ProviderStatus = source.Status.ToString(CultureInfo.InvariantCulture),
         };
     }

@@ -24,4 +24,22 @@ internal static class CieloV3Wire
         "BOLETO" => PaymentMethodType.Boleto,
         _ => PaymentMethodType.CreditCard,
     };
+
+    /// <summary>
+    /// The card brand in the spelling Cielo documents, whatever the case it came in: other gateways say <c>visa</c> and
+    /// <c>mastercard</c> where Cielo says <c>Visa</c> and <c>Master</c>. One it does not know goes as it came.
+    /// </summary>
+    public static string? ToBrand(string? brand) => brand?.Trim().ToLowerInvariant() switch
+    {
+        "visa" => "Visa",
+        "master" or "mastercard" => "Master",
+        "amex" or "american express" => "Amex",
+        "elo" => "Elo",
+        "aura" => "Aura",
+        "jcb" => "JCB",
+        "diners" or "diners club" => "Diners",
+        "discover" => "Discover",
+        "hipercard" => "Hipercard",
+        _ => brand,
+    };
 }

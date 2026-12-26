@@ -70,6 +70,11 @@ public sealed class CieloPaymentResponse
     public CieloCardResponse? DebitCard { get; set; }
 
     // PIX
+    public CieloQrCode? QrCode { get; set; }
+
+    /// <summary>The Pix's id in the central bank's system, once it was paid.</summary>
+    public string? EndToEndId { get; set; }
+
     /// <summary>PIX copy-and-paste ("copia e cola") EMV payload.</summary>
     public string? QrCodeString { get; set; }
 

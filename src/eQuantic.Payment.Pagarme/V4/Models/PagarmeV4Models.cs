@@ -45,7 +45,11 @@ public sealed class V4TransactionRequest
     public string? ReferenceKey { get; set; }
 
     // Boleto
-    public DateTimeOffset? BoletoExpirationDate { get; set; }
+
+    /// <summary>Format <c>yyyy-MM-dd</c>; seven days from now when omitted.</summary>
+    public DateOnly? BoletoExpirationDate { get; set; }
+
+    /// <summary>At most 255 characters.</summary>
     public string? BoletoInstructions { get; set; }
     public V4BoletoFineOrInterest? BoletoFine { get; set; }
     public V4BoletoFineOrInterest? BoletoInterest { get; set; }
@@ -159,7 +163,9 @@ public sealed class V4Customer
 public sealed class V4Document
 {
     public string? Object { get; set; }
-    public long? Id { get; set; }
+
+    /// <summary>Such as <c>doc_cj6cmcm2l01z5696dyamemdnf</c>.</summary>
+    public string? Id { get; set; }
 
     /// <summary><c>cpf</c> | <c>cnpj</c> | <c>passport</c>.</summary>
     public string Type { get; set; } = "cpf";
@@ -222,7 +228,9 @@ public sealed class V4Item
 public sealed class V4SplitRule
 {
     public string? Object { get; set; }
-    public long? Id { get; set; }
+
+    /// <summary>Such as <c>sr_ck5gv9dr3005di96euc53hcsc</c>.</summary>
+    public string? Id { get; set; }
     public string RecipientId { get; set; } = string.Empty;
     public bool? ChargeProcessingFee { get; set; }
     public bool? Liable { get; set; }

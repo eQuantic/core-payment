@@ -6,7 +6,11 @@ public sealed class CaptureRequest
     /// <summary>Provider charge id returned in <c>Charge.Id</c>.</summary>
     public required string ChargeId { get; init; }
 
-    /// <summary>Amount to capture; omit to capture what was authorized.</summary>
+    /// <summary>
+    /// Amount to capture; omit to capture what was authorized. Adyen requires it, so code that serves every gateway
+    /// always gives it. Asaas and Mercado Pago's Orders API capture only the whole amount, and refuse less with
+    /// <c>partial_capture_unsupported</c>.
+    /// </summary>
     public Money? Amount { get; init; }
 
     /// <summary>

@@ -1,0 +1,105 @@
+{
+  "page": "https://www.mercadopago.com.br/developers/pt/reference/online-payments/checkout-api/get-order/get",
+  "status": 200,
+  "call": "read",
+  "body": {
+    "id": "ORD01J49MMW3SSBK5PSV3DFR32959",
+    "processing_mode": "automatic",
+    "external_reference": "ext_ref_1234",
+    "total_amount": "50.00",
+    "integration_data": {
+      "application_id": "1234",
+      "integrator_id": "dev_123",
+      "platform_id": "1234567890",
+      "sponsor": {
+        "id": "<YOUR_SPONSOR_ID>"
+      }
+    },
+    "user_id": "12345",
+    "created_date": "2024-08-26T13:06:51.045317772Z",
+    "last_updated_date": "2024-08-26T13:06:51.045317772Z",
+    "country_code": "BRA",
+    "type": "online",
+    "status": "processed",
+    "status_detail": "accredited",
+    "capture_mode": "automatic",
+    "total_paid_amount": "50.00",
+    "transactions": {
+      "payments": [
+        {
+          "id": "PAY01J67CQQH5904WDBVZEM4JMEP3",
+          "amount": "24.50",
+          "paid_amount": "47.28",
+          "taxes_amount": "0.50",
+          "date_of_expiration": "2027-12-31T10:00:00.000-04:00",
+          "reference_id": "01JEVQM899NWSQC4FYWWW7KTF9",
+          "status": "processed",
+          "status_detail": "accredited",
+          "payment_method": {
+            "id": "visa",
+            "type": "credit_card",
+            "token": "<TOKEN>",
+            "installments": 1,
+            "installment_amount": "8.30",
+            "statement_descriptor": "My Store",
+            "ticket_url": "https://www.mercadopago.com.br/sandbox/payments/0101010101010/ticket?caller_id&#61;01010101010&amp;payment_method_id&#61;bolbradesco&amp;payment_id&#61;{ID}&amp;payment_method_reference_id&#61;010101010&amp;hash&#61;9f68bbab-e685-47d2-9dc8-b9be2d84167f",
+            "barcode_content": "3335008800000000006004835002100020000242462010",
+            "reference": "6005407530",
+            "verification_code": "6005407530",
+            "financial_institution": "bradesco",
+            "digitable_line": "23793380296060054351030006333303799140000020000",
+            "qr_code": "00020126580014br.gov.bcb.pix0136b76aa9c2-2ec4-4110-954e-ebfe34f05b61520400005303986540510.005802BR5912TESTPVBWOSBE6009Sao Paulo62240520mpqrinter715936942186304C3C0",
+            "qr_code_base64": "iVBORw0KGgoAAAANSUhEUgAABWQAAAVkAQAAAAB79i",
+            "e2e_id": "PIXE18236120202509281610s04cf5a1234"
+          }
+        }
+      ],
+      "chargebacks": [
+        {
+          "id": "CBK01J67CQQH5904WDBVZEM4JMEP3",
+          "transaction_id": "PAY01J67CQQH5904WDBVZEM4JMEP3",
+          "case_id": "1234567890",
+          "status": "in_process",
+          "references": [
+            "PAY01J67CQQH5904WDBVZEM4JMEP3"
+          ]
+        }
+      ]
+    },
+    "description": "Smartphone",
+    "items": [
+      {
+        "title": "Smartphone",
+        "unit_price": "24.50",
+        "quantity": 1,
+        "description": "Smartphone",
+        "external_code": "1234",
+        "picture_url": "https://http2.mlstatic.com/resources/frontend/statics/growth-sellers-landings/device-mlb-point-i_medium2x.png",
+        "category_id": "MLB1055",
+        "type": "MLB1055",
+        "warranty": "true",
+        "event_date": "2014-06-28T16:53:03.176-04:00"
+      }
+    ],
+    "expiration_time": "PT2H",
+    "client_token": "<CLIENT_TOKEN>",
+    "config": {
+      "payment_method": {
+        "default_type": "credit_card",
+        "installments_cost": "seller",
+        "installments": {
+          "interest_free": {
+            "type": "range",
+            "values": [
+              1,
+              6
+            ]
+          },
+          "available": {
+            "type": "all"
+          }
+        }
+      }
+    }
+  }
+}

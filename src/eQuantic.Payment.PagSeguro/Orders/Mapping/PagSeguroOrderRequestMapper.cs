@@ -1,4 +1,5 @@
 using eQuantic.Mapper;
+using eQuantic.Payment.Abstractions;
 using eQuantic.Payment.Models;
 using eQuantic.Payment.Models.Requests;
 using eQuantic.Payment.PagSeguro.Orders.Models;
@@ -6,11 +7,13 @@ using eQuantic.Payment.PagSeguro.Orders.Models;
 namespace eQuantic.Payment.PagSeguro.Orders.Mapping;
 
 /// <summary>
-/// Maps the unified <see cref="CreateChargeRequest"/> to a PagSeguro order request. Card/boleto are placed
-/// in <c>charges[]</c>; PIX is placed in <c>qr_codes[]</c> (the API has no card-style "charge" for PIX).
+/// Maps the unified <see cref="CreateChargeRequest"/> to a PagSeguro order request, with one charge in <c>charges[]</c>.
 /// </summary>
 public sealed class PagSeguroOrderRequestMapper : IMapper<CreateChargeRequest, PagSeguroOrderRequest>
 {
+    /// <summary>The most characters in each of a boleto's two instruction lines.</summary>
+    private const int InstructionLineLength = 75;
+
     public PagSeguroOrderRequest? Map(CreateChargeRequest? source)
     {
         if (source is null)
@@ -36,19 +39,6 @@ public sealed class PagSeguroOrderRequestMapper : IMapper<CreateChargeRequest, P
 
         var amount = new PagSeguroAmountRequest { Value = source.Amount.AmountInCents, Currency = source.Amount.Currency };
 
-        if (source.Method == PaymentMethodType.Pix)
-        {
-            order.QrCodes =
-            [
-                new PagSeguroQrCodeRequest
-                {
-                    Amount = amount,
-                    ExpirationDate = (source.AttemptedAt ?? DateTimeOffset.UtcNow).Add(source.Pix?.ExpiresIn ?? TimeSpan.FromHours(1)),
-                },
-            ];
-            return order;
-        }
-
         order.Charges =
         [
             new PagSeguroChargeRequest
@@ -73,6 +63,7 @@ public sealed class PagSeguroOrderRequestMapper : IMapper<CreateChargeRequest, P
                 PaymentMethodType.CreditCard => "CREDIT_CARD",
                 PaymentMethodType.DebitCard => "DEBIT_CARD",
                 PaymentMethodType.Boleto => "BOLETO",
+                PaymentMethodType.Pix => "PIX",
                 _ => "CREDIT_CARD",
             },
         };
@@ -83,6 +74,14 @@ public sealed class PagSeguroOrderRequestMapper : IMapper<CreateChargeRequest, P
             method.Capture = request.Capture;
             method.SoftDescriptor = request.Description is { Length: > 0 } d ? d[..Math.Min(22, d.Length)] : null;
             method.Card = MapCard(request);
+            method.AuthenticationMethod = MapAuthentication(request.Card?.Authentication);
+        }
+        else if (request.Method == PaymentMethodType.Pix)
+        {
+            method.Pix = new PagSeguroPixRequest
+            {
+                ExpirationDate = (request.AttemptedAt ?? DateTimeOffset.UtcNow).Add(request.Pix?.ExpiresIn ?? TimeSpan.FromHours(1)),
+            };
         }
         else if (request.Method == PaymentMethodType.Boleto)
         {
@@ -91,6 +90,24 @@ public sealed class PagSeguroOrderRequestMapper : IMapper<CreateChargeRequest, P
 
         return method;
     }
+
+    private static PagSeguroAuthenticationMethod? MapAuthentication(CardAuthentication? authentication)
+        => authentication is { HasResult: true }
+            ? new PagSeguroAuthenticationMethod
+            {
+                Id = authentication.Id,
+                Cavv = authentication.Cavv,
+                Xid = authentication.Xid,
+                Eci = authentication.Eci,
+                Version = authentication.Version,
+                DstransId = authentication.DirectoryServerTransactionId,
+            }
+            : null;
+
+    private static PagSeguroInstructionLines? MapInstructions(string? instructions)
+        => TextLines.Wrap(instructions, InstructionLineLength, count: 2) is { Count: > 0 } lines
+            ? new PagSeguroInstructionLines { Line1 = lines[0], Line2 = lines.ElementAtOrDefault(1) }
+            : null;
 
     private static PagSeguroCardRequest MapCard(CreateChargeRequest request)
     {
@@ -132,19 +149,18 @@ public sealed class PagSeguroOrderRequestMapper : IMapper<CreateChargeRequest, P
                 Address = customer?.Address is { } a
                     ? new PagSeguroBoletoAddress
                     {
-                        Street = a.Line1,
-                        Number = "S/N",
-                        Locality = a.Line2,
+                        Street = a.Street,
+                        Number = a.NumberOrNone,
+                        Locality = a.Neighborhood ?? a.Line2,
                         City = a.City,
+                        Region = a.State,
                         RegionCode = a.State,
                         PostalCode = new string((a.ZipCode ?? string.Empty).Where(char.IsDigit).ToArray()),
                         Country = "BRA",
                     }
                     : null,
             },
-            InstructionLines = request.Boleto?.Instructions is { } ins
-                ? new PagSeguroInstructionLines { Line1 = ins }
-                : null,
+            InstructionLines = MapInstructions(request.Boleto?.Instructions),
         };
     }
 

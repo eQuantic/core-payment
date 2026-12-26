@@ -46,7 +46,8 @@ public sealed class AsaasPaymentRequestMapper : IMapper<CreateChargeRequest, Asa
     private static void MapCard(CreateChargeRequest source, AsaasPaymentRequest request)
     {
         var card = source.Card;
-        request.RemoteIp = Metadata(source, "remoteIp");
+        // The metadata keys are how the IP address and the number were given before the request had them.
+        request.RemoteIp = source.CustomerIpAddress ?? Metadata(source, "remoteIp");
 
         // Capture == false means authorize only; capture happens later via captureAuthorizedPayment.
         if (!source.Capture)
@@ -86,7 +87,7 @@ public sealed class AsaasPaymentRequestMapper : IMapper<CreateChargeRequest, Asa
             Email = customer?.Email,
             CpfCnpj = customer?.DocumentDigits,
             PostalCode = customer?.Address?.ZipCode,
-            AddressNumber = Metadata(source, "addressNumber"),
+            AddressNumber = customer?.Address?.Number ?? Metadata(source, "addressNumber") ?? customer?.Address?.NumberOrNone,
             AddressComplement = customer?.Address?.Line2,
             Phone = customer?.Phone,
             MobilePhone = Metadata(source, "mobilePhone"),

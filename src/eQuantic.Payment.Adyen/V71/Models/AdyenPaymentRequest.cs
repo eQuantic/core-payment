@@ -17,8 +17,11 @@ public sealed class AdyenPaymentRequest
     /// <summary>Your unique order reference.</summary>
     public string Reference { get; set; } = string.Empty;
 
-    /// <summary>Required for redirect/action methods (3DS cards, boleto, PIX). A placeholder is sent when none applies.</summary>
+    /// <summary>Where the shopper's browser comes back to after a redirect. Required on every payment.</summary>
     public string? ReturnUrl { get; set; }
+
+    /// <summary>The shopper's IP address, for risk checks and 3-D Secure.</summary>
+    public string? ShopperIP { get; set; }
 
     /// <summary>Shopper email (recommended for boleto/PIX voucher delivery).</summary>
     public string? ShopperEmail { get; set; }

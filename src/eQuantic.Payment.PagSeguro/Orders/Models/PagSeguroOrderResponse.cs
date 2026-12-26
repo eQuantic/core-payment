@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 namespace eQuantic.Payment.PagSeguro.Orders.Models;
 
 // Faithful wire models for the PagSeguro Orders/Charges API responses, mirroring the reference 1:1.
-// Money is integer centavos. Card/boleto data live in charge.payment_method; PIX in qr_codes[].
+// Money is integer centavos. Card/boleto data live in charge.payment_method; a PIX's code in the charge's qr_code, or in
+// the order's qr_codes[] when it was asked for the way now deprecated.
 
 /// <summary>The <c>order</c> object (response of <c>POST /orders</c>, <c>GET /orders/{id}</c>).</summary>
 public sealed class PagSeguroOrderResponse
@@ -16,6 +17,10 @@ public sealed class PagSeguroOrderResponse
     public PagSeguroCustomer? Customer { get; set; }
     public List<PagSeguroChargeResponse>? Charges { get; set; }
     public List<PagSeguroQrCodeResponse>? QrCodes { get; set; }
+
+    /// <summary>The same codes as <see cref="QrCodes"/>, under the singular name <c>GET /orders/{id}</c> answers them with.</summary>
+    [JsonConverter(typeof(OneOrManyJsonConverter<PagSeguroQrCodeResponse>))]
+    public List<PagSeguroQrCodeResponse>? QrCode { get; set; }
     public List<PagSeguroLink>? Links { get; set; }
 }
 
@@ -34,6 +39,10 @@ public sealed class PagSeguroChargeResponse
     public PagSeguroPaymentResponseInfo? PaymentResponse { get; set; }
     public PagSeguroPaymentMethodResponse? PaymentMethod { get; set; }
     public List<PagSeguroQrCodeResponse>? QrCodes { get; set; }
+
+    /// <summary>A PIX's code. One object here, where the order's own field of this name is a list.</summary>
+    [JsonConverter(typeof(OneOrManyJsonConverter<PagSeguroQrCodeResponse>))]
+    public List<PagSeguroQrCodeResponse>? QrCode { get; set; }
     public List<PagSeguroLink>? Links { get; set; }
 }
 
@@ -63,7 +72,7 @@ public sealed class PagSeguroPaymentResponseInfo
 
 public sealed class PagSeguroPaymentMethodResponse
 {
-    /// <summary><c>CREDIT_CARD</c> | <c>DEBIT_CARD</c> | <c>BOLETO</c>.</summary>
+    /// <summary><c>CREDIT_CARD</c> | <c>DEBIT_CARD</c> | <c>BOLETO</c> | <c>PIX</c>.</summary>
     public string? Type { get; set; }
 
     public int? Installments { get; set; }
@@ -71,6 +80,15 @@ public sealed class PagSeguroPaymentMethodResponse
     public string? SoftDescriptor { get; set; }
     public PagSeguroCardResponse? Card { get; set; }
     public PagSeguroBoletoResponse? Boleto { get; set; }
+    public PagSeguroPixResponse? Pix { get; set; }
+}
+
+public sealed class PagSeguroPixResponse
+{
+    public DateTimeOffset? ExpirationDate { get; set; }
+
+    /// <summary>The Pix's id in the central bank's system, once it was paid.</summary>
+    public string? EndToEndId { get; set; }
 }
 
 public sealed class PagSeguroCardResponse

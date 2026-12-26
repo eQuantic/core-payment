@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using eQuantic.Payment.Http;
 using eQuantic.Payment.PagSeguro.Orders.Models;
 
@@ -12,12 +11,7 @@ namespace eQuantic.Payment.PagSeguro.Orders;
 /// </summary>
 public class PagSeguroOrdersClient(HttpClient httpClient) : PaymentHttpClientBase(httpClient)
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        NumberHandling = JsonNumberHandling.AllowReadingFromString,
-    };
+    private static readonly JsonSerializerOptions SerializerOptions = GatewayJson.Options(JsonNamingPolicy.SnakeCaseLower);
 
     protected override JsonSerializerOptions JsonOptions => SerializerOptions;
 

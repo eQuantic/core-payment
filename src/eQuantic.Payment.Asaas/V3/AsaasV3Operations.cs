@@ -19,16 +19,26 @@ internal sealed class AsaasV3Operations(AsaasV3Client client, ProviderInfo info,
 {
     public async Task<PaymentResponse<Charge>> CreateAsync(CreateChargeRequest request, CancellationToken cancellationToken = default)
     {
-        if (!UnsupportedPaymentMethodType.IsBrazilian(request.Method))
+        // Asaas creates boleto, credit card and Pix payments: a debit card would be charged as credit.
+        if (!UnsupportedPaymentMethodType.IsBrazilian(request.Method) || request.Method == PaymentMethodType.DebitCard)
         {
             return UnsupportedPaymentMethodType.Refuse(info, request.Method);
+        }
+
+        if (AsaasRequirements.Missing(request) is { } part)
+        {
+            return MissingPaymentData.Refuse(info, part, request.Method);
         }
 
         var body = mappers.GetMapper<CreateChargeRequest, AsaasPaymentRequest>().Map(request)!;
 
         // Asaas /payments requires a customer id. The unified request carries customer DATA, so create the
-        // customer first and forward its id.
-        if (request.Customer is not null)
+        // customer first and forward its id, unless the request names one Asaas already has.
+        if (request.CustomerId is not null)
+        {
+            body.Customer = request.CustomerId;
+        }
+        else if (request.Customer is not null)
         {
             var customerBody = mappers.GetMapper<CustomerRequest, AsaasCustomerRequest>().Map(request.Customer)!;
             var customerResult = await client.CreateCustomerAsync(customerBody, cancellationToken).ConfigureAwait(false);
@@ -61,11 +71,26 @@ internal sealed class AsaasV3Operations(AsaasV3Client client, ProviderInfo info,
     }
 
     /// <summary>
-    /// Captures a previously authorized card charge. Asaas captures the full authorized amount, so
-    /// <paramref name="amount"/> (partial capture) is not supported and is ignored.
+    /// Captures a previously authorized card charge. Asaas takes no amount and captures all that was authorized, so an
+    /// <paramref name="amount"/> is compared with it first, and any other is refused.
     /// </summary>
     public async Task<PaymentResponse<Charge>> CaptureAsync(string chargeId, Money? amount = null, CancellationToken cancellationToken = default)
     {
+        if (amount is { } asked)
+        {
+            var current = await client.GetPaymentAsync(chargeId, cancellationToken).ConfigureAwait(false);
+            if (!current.IsSuccess || current.Data is null)
+            {
+                return PaymentResponse<Charge>.Fail(info, AsaasErrorMapper.ToError(current), current.RawBody);
+            }
+
+            var authorized = Money.FromDecimal(current.Data.Value ?? 0m);
+            if (asked != authorized)
+            {
+                return PartialCapture.Refuse(info, asked, authorized);
+            }
+        }
+
         var result = await client.CaptureAuthorizedPaymentAsync(chargeId, cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess || result.Data is null)
         {

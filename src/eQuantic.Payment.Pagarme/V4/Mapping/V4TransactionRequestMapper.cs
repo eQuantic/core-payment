@@ -8,6 +8,12 @@ namespace eQuantic.Payment.Pagarme.V4.Mapping;
 /// <summary>Maps the unified <see cref="CreateChargeRequest"/> to a legacy Pagar.me v4 transaction request.</summary>
 public sealed class V4TransactionRequestMapper : IMapper<CreateChargeRequest, V4TransactionRequest>
 {
+    /// <summary>The most characters in a boleto's instructions.</summary>
+    private const int InstructionsLength = 255;
+
+    /// <summary>The id of the transaction's only item when the charge has no reference, since Pagar.me requires one.</summary>
+    private const string ItemId = "charge";
+
     public V4TransactionRequest? Map(CreateChargeRequest? source)
     {
         if (source is null)
@@ -21,6 +27,17 @@ public sealed class V4TransactionRequestMapper : IMapper<CreateChargeRequest, V4
             PaymentMethod = PagarmeV4Wire.ToPaymentMethod(source.Method),
             ReferenceKey = source.ReferenceId,
             Customer = source.Customer is null ? null : MapCustomer(source.Customer),
+            Items =
+            [
+                new V4Item
+                {
+                    Id = source.ReferenceId ?? ItemId,
+                    Title = source.Description ?? "Charge",
+                    UnitPrice = source.Amount.AmountInCents,
+                    Quantity = 1,
+                    Tangible = false,
+                },
+            ],
             Metadata = source.Metadata?.ToDictionary(kv => kv.Key, kv => kv.Value),
         };
 
@@ -30,6 +47,7 @@ public sealed class V4TransactionRequestMapper : IMapper<CreateChargeRequest, V4
             case PaymentMethodType.DebitCard:
                 tx.Installments = source.Card?.Installments ?? 1;
                 tx.Capture = source.Capture;
+                tx.Billing = MapBilling(source.Customer);
                 if (source.Card?.Token is { } token)
                 {
                     tx.CardId = token;
@@ -48,10 +66,10 @@ public sealed class V4TransactionRequestMapper : IMapper<CreateChargeRequest, V4
                 break;
 
             case PaymentMethodType.Boleto:
-                tx.BoletoExpirationDate = source.Boleto?.DueDate is { } due
-                    ? new DateTimeOffset(due.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)
-                    : null;
-                tx.BoletoInstructions = source.Boleto?.Instructions;
+                tx.BoletoExpirationDate = source.Boleto?.DueDate;
+                tx.BoletoInstructions = source.Boleto?.Instructions is { Length: > InstructionsLength } instructions
+                    ? instructions[..InstructionsLength].TrimEnd()
+                    : source.Boleto?.Instructions;
                 break;
         }
 
@@ -59,6 +77,25 @@ public sealed class V4TransactionRequestMapper : IMapper<CreateChargeRequest, V4
     }
 
     public V4TransactionRequest? Map(CreateChargeRequest? source, V4TransactionRequest? destination) => Map(source);
+
+    /// <summary>Who the card is billed to, which Pagar.me requires, with <see cref="V4TransactionRequest.Items"/>, to check for fraud.</summary>
+    private static V4Billing? MapBilling(CustomerRequest? customer) => customer?.Address is not { } address
+        ? null
+        : new V4Billing
+        {
+            Name = customer.Name,
+            Address = new V4Address
+            {
+                Street = address.Street,
+                StreetNumber = address.NumberOrNone,
+                Complementary = address.Line2,
+                Neighborhood = address.Neighborhood,
+                City = address.City,
+                State = address.State.ToLowerInvariant(),
+                Zipcode = new string(address.ZipCode.Where(char.IsAsciiDigit).ToArray()),
+                Country = PagarmeV4Wire.ToCountry(address),
+            },
+        };
 
     private static V4Customer MapCustomer(CustomerRequest request) => new()
     {
@@ -72,6 +109,7 @@ public sealed class V4TransactionRequestMapper : IMapper<CreateChargeRequest, V4
                 new V4Document { Type = request.DocumentType == eQuantic.Payment.Models.Requests.DocumentType.Cnpj ? "cnpj" : "cpf", Number = doc },
             ]
             : null,
-        PhoneNumbers = request.Phone is null ? null : [request.Phone],
+        Country = PagarmeV4Wire.ToCountry(request.Address),
+        PhoneNumbers = PagarmeV4Wire.ToPhoneNumber(request.Phone) is { } phone ? [phone] : null,
     };
 }
