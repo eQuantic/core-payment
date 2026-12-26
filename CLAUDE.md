@@ -69,6 +69,24 @@ The working agreement for every session in this repository. It is the same text 
   `README.md` of every package the change touches (it is the package's page on nuget.org), and this
   file. The history is `docs/LEDGER.md`: one line per event, citing its issue. `CHANGELOG.md` is
   written by the release, never by hand.
+- **The company site.** What a developer using the packages can observe is documented on
+  [equantic.tech](https://equantic.tech) too, with every other library of the eQuantic family. Its
+  repository, `eQuantic/equantic-web`, is private and sits beside this one at `../equantic-web`. No
+  release here moves that site, and nothing here fails when it says something that stopped being
+  true.
+  - A pull request that changes what such a developer writes or gets (a public name, an option, a
+    setting, a gateway or a version, what an answer means) searches the site's `src/` on its
+    `origin/main` for what it changes, and its body says what it found and links the site's pull
+    request. A change nobody outside can observe says that instead.
+  - A sentence the change makes false is corrected at once, in a pull request opened beside this
+    one. What is new goes in once nuget.org has the release, since the site compiles and runs every
+    sample against the published packages (`tests/eQuantic.Web.DocSamples.Tests`, whose project file
+    names the version each page is written for). The change is finished when that page is out, not
+    when the package is.
+  - A library's page is `src/eQuantic.Web/Sections/LibrarySeedSource.<Library>.cs`, with its text in
+    every language the site has. It is read from the site's database, so after that pull request's
+    deploy the new text shows only once `seed-libraries` runs in production, on the owner's OK. How
+    the site is worked on is its own `CLAUDE.md` and `.claude/rules/`.
 - **OpenSpec.** The specs and the changes live in the central store,
   [eQuantic/equantic-specs](https://github.com/eQuantic/equantic-specs), as the
   [`core` workstream](https://github.com/eQuantic/equantic-specs/blob/main/workstreams/core.md):
