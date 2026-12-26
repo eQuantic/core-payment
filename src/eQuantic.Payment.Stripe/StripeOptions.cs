@@ -17,6 +17,12 @@ public enum StripeApiVersion
     /// names the payment method types it accepts in <c>allowed_payment_method_types</c>.
     /// </summary>
     V2026_09_30_Endive,
+
+    /// <summary>
+    /// Pins <c>Stripe-Version: 2026-12-16.endive</c>, a later Endive release: the provider sends it the same requests as
+    /// <see cref="V2026_09_30_Endive"/>.
+    /// </summary>
+    V2026_12_16_Endive,
 }
 
 public sealed class StripeOptions

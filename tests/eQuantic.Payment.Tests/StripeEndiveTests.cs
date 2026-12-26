@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace eQuantic.Payment.Tests;
 
 /// <summary>
-/// Stripe's API version 2026-09-30.endive, where a PaymentIntent or a SetupIntent names the payment method types it
+/// Stripe's Endive versions, 2026-09-30.endive and 2026-12-16.endive, where a PaymentIntent or a SetupIntent names the payment method types it
 /// accepts in <c>allowed_payment_method_types</c> and is refused for <c>payment_method_types</c>; the versions before
 /// it, which do not know the new field, keep the old one. Everything else in the request is the same at every version.
 /// </summary>
@@ -67,17 +67,19 @@ public class StripeEndiveTests
         return handler.Form(0);
     }
 
-    [Fact]
-    public async Task A_consumer_pinning_Endive_sends_its_header_and_is_answered_in_its_name()
+    [Theory]
+    [InlineData(StripeApiVersion.V2026_09_30_Endive, "2026-09-30.endive")]
+    [InlineData(StripeApiVersion.V2026_12_16_Endive, "2026-12-16.endive")]
+    public async Task A_consumer_pinning_Endive_sends_its_header_and_is_answered_in_its_name(StripeApiVersion version, string header)
     {
         var handler = new StubHttpMessageHandler().EnqueueJson(HttpStatusCode.OK, IntentJson);
-        var stripe = Register(handler, options => options.Version = StripeApiVersion.V2026_09_30_Endive).Get("stripe");
+        var stripe = Register(handler, options => options.Version = version).Get("stripe");
 
         var response = await stripe.Charges.CreateAsync(StripeIntents.Charge(StripeIntents.Pix, Today));
 
-        Assert.Equal("2026-09-30.endive", handler.Header(0, "Stripe-Version"));
-        Assert.Equal("stripe@2026-09-30.endive", stripe.Info.Key);
-        Assert.Equal("2026-09-30.endive", response.Provider.Version);
+        Assert.Equal(header, handler.Header(0, "Stripe-Version"));
+        Assert.Equal($"stripe@{header}", stripe.Info.Key);
+        Assert.Equal(header, response.Provider.Version);
     }
 
     [Fact]
@@ -99,12 +101,14 @@ public class StripeEndiveTests
         services.AddPayments(payments => payments
             .AddStripe(options => { options.ApiKey = "sk_a"; options.Version = StripeApiVersion.V2024_06_20; })
             .AddStripe(options => { options.ApiKey = "sk_b"; options.Version = StripeApiVersion.V2025_04_30_Basil; })
-            .AddStripe(options => { options.ApiKey = "sk_c"; options.Version = StripeApiVersion.V2026_09_30_Endive; }));
+            .AddStripe(options => { options.ApiKey = "sk_c"; options.Version = StripeApiVersion.V2026_09_30_Endive; })
+            .AddStripe(options => { options.ApiKey = "sk_d"; options.Version = StripeApiVersion.V2026_12_16_Endive; }));
         var factory = services.BuildServiceProvider().GetRequiredService<IPaymentProviderFactory>();
 
         Assert.Equal("stripe@2024-06-20", factory.Get("stripe", "2024-06-20").Info.Key);
         Assert.Equal("stripe@2025-04-30.basil", factory.Get("stripe", "2025-04-30.basil").Info.Key);
         Assert.Equal("stripe@2026-09-30.endive", factory.Get("stripe", "2026-09-30.endive").Info.Key);
+        Assert.Equal("stripe@2026-12-16.endive", factory.Get("stripe", "2026-12-16.endive").Info.Key);
     }
 
     [Theory]
@@ -179,5 +183,30 @@ public class StripeEndiveTests
         var endive = await SetupFormAsync(StripeApiVersion.V2026_09_30_Endive);
 
         Assert.Equal(basil.Select(field => field.Key == Legacy ? KeyValuePair.Create(Allowed, field.Value) : field), endive);
+    }
+
+    [Theory]
+    [InlineData(StripeIntents.Card)]
+    [InlineData(StripeIntents.SavedCard)]
+    [InlineData(StripeIntents.BrowserCard)]
+    [InlineData(StripeIntents.Pix)]
+    [InlineData(StripeIntents.Boleto)]
+    [InlineData(StripeIntents.MbWay)]
+    [InlineData(StripeIntents.Multibanco)]
+    public async Task The_two_Endive_versions_send_the_same_charge(string kind)
+    {
+        var september = await ChargeFormAsync(StripeApiVersion.V2026_09_30_Endive, kind);
+        var december = await ChargeFormAsync(StripeApiVersion.V2026_12_16_Endive, kind);
+
+        Assert.Equal(september, december);
+    }
+
+    [Fact]
+    public async Task The_two_Endive_versions_send_the_same_card_setup()
+    {
+        var september = await SetupFormAsync(StripeApiVersion.V2026_09_30_Endive);
+        var december = await SetupFormAsync(StripeApiVersion.V2026_12_16_Endive);
+
+        Assert.Equal(september, december);
     }
 }

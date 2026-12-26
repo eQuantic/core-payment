@@ -16,8 +16,8 @@ dotnet test           # the contract on every gateway, the providers against stu
 dotnet pack -o artifacts
 ```
 
-`dotnet test` needs Docker: the Stripe provider's requests are checked against Stripe's schema in a
-stripe-mock container (`StripeEndiveSchemaTests`). With `STRIPE_SECRET_KEY` set to a test-mode key
+`dotnet test` needs Docker: the Stripe provider's requests are checked against Stripe's schema for
+each Endive version, in stripe-mock containers (`StripeEndiveSchemaTests`). With `STRIPE_SECRET_KEY` set to a test-mode key
 (`sk_test_…`, never a live one, which the tests refuse), `StripeTestModeTests` send them to Stripe's test mode
 too; without it they are skipped.
 

@@ -90,10 +90,10 @@ public sealed class StripeEurTestModeTheoryAttribute : TheoryAttribute
     }
 }
 
-/// <summary>A fact that runs in Stripe's test mode, and is skipped where <see cref="StripeTestMode"/> has no key.</summary>
-public sealed class StripeTestModeFactAttribute : FactAttribute
+/// <summary>A theory that runs in Stripe's test mode, and is skipped where <see cref="StripeTestMode"/> has no key.</summary>
+public sealed class StripeTestModeTheoryAttribute : TheoryAttribute
 {
-    public StripeTestModeFactAttribute()
+    public StripeTestModeTheoryAttribute()
     {
         if (!StripeTestMode.Available)
         {
