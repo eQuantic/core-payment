@@ -77,7 +77,8 @@ src/
 │   │   └── Results/                  #   Charge, Customer, Refund (+ Pix/Boleto/Multibanco/Card outputs),
 │   │                                 #   PaymentMethodSetup, SavedPaymentMethod
 │   ├── Http/                         # PaymentHttpClientBase, ApiResult<T>
-│   └── DependencyInjection/          # AddPayments(...), PaymentBuilder, PaymentRegistry, factory
+│   └── DependencyInjection/          # AddPayments(...), PaymentBuilder, PaymentRegistry, factory,
+│                                     #   the eQuanticPayment settings
 │
 ├── eQuantic.Payment.Pagarme/         # Pagar.me client
 │   ├── V4/                           # Legacy API (transactions) — https://api.pagar.me/1
@@ -207,6 +208,24 @@ services.AddPayments(payments => payments
 
 `AddPagarme`/`AddStripe` also register their `eQuantic.Mapper` mappers, so no extra `AddMappers()` call is needed. You can register **the same provider in multiple versions** at once — each becomes an independent `name@version` entry.
 
+## Choosing the gateway by configuration
+
+With the gateways registered, which one is the default is a setting. The package finds the `eQuanticPayment` section of the application's configuration by itself, so the code above does not change:
+
+```json
+{ "eQuanticPayment": { "Default": "stripe" } }
+```
+
+- **From anywhere .NET reads its configuration**: a settings file, a secret store, or the environment, as `eQuanticPayment__Default=stripe`.
+- **By name, or by name and version**: `stripe`, or `stripe@2026-12-16.endive`, the registration key every response carries. A name alone is the version registered last.
+- **It wins over `asDefault: true`**, which decides when the setting is absent or blank; with neither, the first gateway registered is the default.
+- **A gateway that is not registered stops the application at startup**, with an error that names the setting and lists what is registered. No other gateway answers in its place, and the error never repeats the setting's value.
+- **In code too**: `AddPayments(configuration.GetSection("Checkout:Gateways"), payments => ...)` reads another section instead.
+
+A charge stays with the gateway that made it: keep `response.Provider` with its id, and go back to it with `Get(name, version)` after the default moves.
+
+The [core package's README](src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration) has the whole of it: every gateway's name and versions, the error, programs with no host, and what to check before moving.
+
 ## Usage — the output is always the same
 
 ```csharp
@@ -214,7 +233,7 @@ public class CheckoutService(IPaymentProviderFactory payments)
 {
     public async Task<string> ChargePixAsync()
     {
-        // Resolve the provider: default, by name, or by name + version
+        // Resolve the provider: default (the one the configuration names), by name, or by name + version
         IPaymentProvider provider = payments.GetDefault();
         // = payments.Get("pagarme");
         // = payments.Get("stripe", "2025-04-30.basil");
@@ -241,7 +260,7 @@ public class CheckoutService(IPaymentProviderFactory payments)
 }
 ```
 
-The same code works for **card** (`PaymentMethodType.CreditCard` + `Card`), **boleto** (`PaymentMethodType.Boleto` + `Boleto`) and **PIX**, on any provider/version. Only the `AddPayments` configuration changes.
+The same code works for **card** (`PaymentMethodType.CreditCard` + `Card`), **boleto** (`PaymentMethodType.Boleto` + `Boleto`) and **PIX**, on any provider/version. Only the configuration changes.
 
 A refund reads `Refunded` once the customer has the money back, whole or in part, refunded or voided, on every gateway, and `Processing` while it is under way: `Paid` and `PartiallyRefunded` describe a charge, never a refund.
 
@@ -295,13 +314,14 @@ They all return `PaymentResponse<T>` with `Provider`, `Success`, `Data`, `Error`
 2. Create `eQuantic.Payment.<Name>` referencing `eQuantic.Payment` and `eQuantic.Mapper`.
 3. For each API version: a typed client (deriving from `PaymentHttpClientBase`), `IMapper<,>` mappers (wire DTO ↔ unified model) under `Mapping/`, and an adapter implementing `IPaymentProvider`.
 4. Expose an `Add<Name>(this PaymentBuilder, ...)` extension that registers the `HttpClient`, calls `AddMappers(o => o.FromAssembly(...))`, and calls `builder.AddProvider(info, factory)`.
-5. Add its entry to the contract suite (`tests/eQuantic.Payment.Tests/Contract/Gateways.cs`), answering with the bodies its reference shows (`Answers/<gateway>/`, each naming its page). The suite runs the same developer's code on every provider and version, and fails while one has no entry.
+5. Add its name and versions to the table in the core package's README and to its own, as the setting takes them (`GatewayNamesInTheDocsTests` holds both).
+6. Add its entry to the contract suite (`tests/eQuantic.Payment.Tests/Contract/Gateways.cs`), answering with the bodies its reference shows (`Answers/<gateway>/`, each naming its page). The suite runs the same developer's code on every provider and version, and fails while one has no entry.
 
 ## Build & tests
 
 ```bash
 dotnet build          # net10.0, nullable + warnings-as-errors
-dotnet test           # the contract on every gateway, the providers, the mappers, the factory, the Workflow guard
+dotnet test           # the contract on every gateway, the providers, the mappers, the factory and its settings, the Workflow guard
 ```
 
 `dotnet test` needs Docker: the Stripe provider's requests are checked against Stripe's schema for

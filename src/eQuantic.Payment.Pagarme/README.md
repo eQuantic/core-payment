@@ -25,12 +25,16 @@ services.AddPayments(payments => payments
 The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("pagarme")` or as
 the default, and every response names the version that answered.
 
+Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `pagarme`, in
+`appsettings.json` or in the environment (`eQuanticPayment__Default=pagarme`), makes it this one. [How the setting
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
 ## Versions
 
-| Option | What it talks to |
-|---|---|
-| `PagarmeApiVersion.V5` (default) | Core API v5, orders and charges, Basic auth with the secret key |
-| `PagarmeApiVersion.V4` | the legacy API, transactions, the key in the body |
+| Option | In the setting | What it talks to |
+|---|---|---|
+| `PagarmeApiVersion.V5` (default) | `pagarme@v5` | Core API v5, orders and charges, Basic auth with the secret key |
+| `PagarmeApiVersion.V4` | `pagarme@v4` | the legacy API, transactions, the key in the body |
 
 ## Good to know
 

@@ -24,11 +24,15 @@ services.AddPayments(payments => payments
 The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("pagseguro")` or as
 the default, and every response names the version that answered.
 
+Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `pagseguro`, in
+`appsettings.json` or in the environment (`eQuanticPayment__Default=pagseguro`), makes it this one. [How the setting
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
 ## Versions
 
-| Option | What it talks to |
-|---|---|
-| `PagSeguroApiVersion.Orders` (default) | orders and charges, centavos, Bearer auth |
+| Option | In the setting | What it talks to |
+|---|---|---|
+| `PagSeguroApiVersion.Orders` (default) | `pagseguro@orders` | orders and charges, centavos, Bearer auth |
 
 ## Good to know
 
