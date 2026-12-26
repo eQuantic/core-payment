@@ -335,6 +335,8 @@ How a change reaches `main` (the `<type>/<slug>` branch, the `emoji type: descri
 the board, the pull request, GitHub Copilot's review, the squash merge) is the `## Workflow` section of
 [`CLAUDE.md`](CLAUDE.md), the same text in [`AGENTS.md`](AGENTS.md). The history is
 [`docs/LEDGER.md`](docs/LEDGER.md), one line per event.
+What a developer using the packages can observe is documented on [equantic.tech](https://equantic.tech) too, which
+the same section covers.
 
 The specs and the changes are planned in [eQuantic/equantic-specs](https://github.com/eQuantic/equantic-specs),
 the central OpenSpec store, as the `core` workstream: `openspec/config.yaml` here only points there. The
