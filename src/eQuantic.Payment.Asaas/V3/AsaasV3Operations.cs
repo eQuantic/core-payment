@@ -27,7 +27,7 @@ internal sealed class AsaasV3Operations(AsaasV3Client client, ProviderInfo info,
 
         if (AsaasRequirements.Missing(request) is { } part)
         {
-            return MissingPaymentData.Refuse<Charge>(info, part, request.Method == PaymentMethodType.CreditCard ? "to charge a card" : "to create a charge");
+            return MissingPaymentData.Refuse(info, part, request.Method);
         }
 
         var body = mappers.GetMapper<CreateChargeRequest, AsaasPaymentRequest>().Map(request)!;

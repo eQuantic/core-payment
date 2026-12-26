@@ -23,14 +23,6 @@ internal static class MercadoPagoRequirements
         _ => MissingFromCard(request),
     };
 
-    /// <summary>What the request is for, as a refusal says it.</summary>
-    public static string Purpose(PaymentMethodType method) => method switch
-    {
-        PaymentMethodType.Boleto => "to issue a boleto",
-        PaymentMethodType.Pix => "to create a Pix",
-        _ => "to charge a card",
-    };
-
     // Mercado Pago never takes a card's number: only the token its own scripts make of it, and the brand beside it.
     private static string? MissingFromCard(CreateChargeRequest request)
         => request.Method is PaymentMethodType.CreditCard or PaymentMethodType.DebitCard

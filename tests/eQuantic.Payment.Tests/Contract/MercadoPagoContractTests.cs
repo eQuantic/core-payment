@@ -160,4 +160,29 @@ public class MercadoPagoOrdersContractTests() : GatewayTest("mercadopago@orders"
         Assert.True(whole.Success, whole.Error?.Message);
         Assert.Equal(PaymentStatus.Paid, whole.Data!.Status);
     }
+
+    [Theory]
+    [InlineData("processed", PaymentStatus.Refunded)]
+    [InlineData("processing", PaymentStatus.Processing)]
+    [InlineData("failed", PaymentStatus.Failed)]
+    [InlineData("canceled", PaymentStatus.Canceled)]
+    public async Task The_refund_answered_is_the_latest_one_and_says_what_became_of_it(string status, PaymentStatus expected)
+    {
+        var refunded = Answer("mercadopago-orders/order-refunded").With("id", Id);
+        var earlier = JsonNode.Parse("""{ "id": "REF01", "transaction_id": "PAY01", "amount": "1.00", "status": "processed" }""");
+        var latest = JsonNode.Parse($$"""{ "id": "REF02", "transaction_id": "PAY01", "amount": "5.00", "status": "{{status}}" }""");
+        Gateway.On("POST", $"/v1/orders/{Id}/refund", refunded.With("transactions.refunds", new JsonArray(earlier, latest)));
+
+        var refund = await Refunded(Id);
+
+        Assert.Equal(("REF02", Money.Brl(5), expected), (refund.Id, refund.Amount, refund.Status));
+    }
+
+    [Fact]
+    public async Task The_charges_reference_is_the_orders()
+        => Assert.Equal("order-9", (await Sent(TestCharge.Of(PaymentMethodType.Pix))).At("external_reference"));
+
+    [Fact]
+    public async Task An_order_needs_who_pays_it()
+        => await AssertMissing(new CreateChargeRequest { Amount = Money.Brl(150), Method = PaymentMethodType.Pix }, "CreateChargeRequest.Customer");
 }

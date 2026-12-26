@@ -22,7 +22,7 @@ internal sealed class CieloV3Operations(CieloClient client, ProviderInfo info, I
 
         if (CieloRequirements.Missing(request, registration) is { } part)
         {
-            return MissingPaymentData.Refuse<Charge>(info, part, CieloRequirements.Purpose(request.Method));
+            return MissingPaymentData.Refuse(info, part, request.Method);
         }
 
         var body = mappers.GetMapper<CreateChargeRequest, CieloSaleRequest, CieloSaleContext>(registration).Map(request)!;
@@ -73,7 +73,7 @@ internal sealed class CieloV3Operations(CieloClient client, ProviderInfo info, I
             return PaymentResponse<Refund>.Fail(info, CieloErrorMapper.ToError(result), result.RawBody);
         }
 
-        var context = new CieloReturnContext { ChargeId = request.ChargeId, Amount = request.Amount, IsVoid = true };
+        var context = new CieloReturnContext { ChargeId = request.ChargeId, Amount = request.Amount };
         var refund = mappers.GetMapper<CieloReturnResponse, Refund, CieloReturnContext>(context).Map(result.Data)!;
         return PaymentResponse<Refund>.Ok(info, refund, result.RawBody);
     }

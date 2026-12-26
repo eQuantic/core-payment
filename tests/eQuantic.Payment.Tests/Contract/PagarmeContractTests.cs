@@ -99,18 +99,21 @@ public class PagarmeV5ContractTests() : GatewayTest("pagarme@v5")
     [InlineData("canceled", "voided", PaymentStatus.Refunded)]
     [InlineData("paid", "partial_refunded", PaymentStatus.Refunded)]
     [InlineData("paid", "partial_void", PaymentStatus.Refunded)]
-    [InlineData("processing", "waiting_cancellation", PaymentStatus.Processing)]
-    [InlineData("processing", "pending_refund", PaymentStatus.Processing)]
+    [InlineData("paid", "waiting_cancellation", PaymentStatus.Processing)]
+    [InlineData("paid", "pending_refund", PaymentStatus.Processing)]
     [InlineData("paid", "error_on_refunding", PaymentStatus.Failed)]
     [InlineData("paid", "error_on_voiding", PaymentStatus.Failed)]
-    public async Task A_refund_says_what_became_of_the_refund(string charge, string transaction, PaymentStatus expected)
+    [InlineData("canceled", null, PaymentStatus.Refunded)]
+    [InlineData("pending", null, PaymentStatus.Processing)]
+    [InlineData("failed", null, PaymentStatus.Failed)]
+    public async Task A_refund_says_what_became_of_the_refund(string charge, string? transaction, PaymentStatus expected)
     {
         Gateway.On("DELETE", $"/core/v5/charges/{Id}", Answer("pagarme-v5/charge-canceled").With("id", Id).With("status", charge).With("last_transaction.status", transaction));
 
         var refund = await Refunded(Id, Money.Brl(5));
 
         Assert.Equal(expected, refund.Status);
-        Assert.Equal(transaction, refund.ProviderStatus);
+        Assert.Equal(transaction ?? charge, refund.ProviderStatus);
         Assert.Equal(Money.Brl(5), refund.Amount);
     }
 
@@ -123,6 +126,20 @@ public class PagarmeV5ContractTests() : GatewayTest("pagarme@v5")
 
         Assert.Equal("9", charge.Metadata!["order"]);
         Assert.Equal("true", charge.Metadata["gift"]);
+    }
+
+    [Fact]
+    public async Task An_order_needs_a_customer_or_the_id_of_one()
+        => await AssertMissing(new CreateChargeRequest { Amount = Money.Brl(150), Method = PaymentMethodType.Pix }, "CreateChargeRequest.Customer");
+
+    [Fact]
+    public async Task A_boleto_says_which_link_is_its_pdf_and_which_its_page()
+    {
+        Gateway.On("GET", $"/core/v5/charges/{Id}", Answer("pagarme-v5/order-boleto").Part("charges[0]").With("last_transaction.pdf", "https://api.pagar.me/boleto.pdf").With("last_transaction.url", "https://api.pagar.me/boleto"));
+
+        var boleto = (await Read(Id)).Boleto!;
+
+        Assert.Equal(("https://api.pagar.me/boleto.pdf", "https://api.pagar.me/boleto.pdf", "https://api.pagar.me/boleto"), (boleto.Url, boleto.PdfUrl, boleto.HostedUrl));
     }
 }
 
@@ -162,6 +179,7 @@ public class PagarmeV4ContractTests() : GatewayTest("pagarme@v4")
     [InlineData("refunded", 10000, PaymentStatus.Refunded)]
     [InlineData("paid", 500, PaymentStatus.Refunded)]
     [InlineData("pending_refund", 0, PaymentStatus.Processing)]
+    [InlineData("refused", 0, PaymentStatus.Failed)]
     public async Task A_refund_says_what_became_of_the_refund(string status, int refunded, PaymentStatus expected)
     {
         Gateway.On("POST", "/1/transactions/1830855/refund", Answer("pagarme-v4/transaction-refunded").With("status", status).With("refunded_amount", refunded));
@@ -170,5 +188,35 @@ public class PagarmeV4ContractTests() : GatewayTest("pagarme@v4")
 
         Assert.Equal(expected, refund.Status);
         Assert.Equal(Money.Brl(5), refund.Amount);
+    }
+
+    [Fact]
+    public async Task A_charge_whose_refund_is_on_its_way_is_not_yet_refunded()
+    {
+        Gateway.On("GET", "/1/transactions/1830855", Answer("pagarme-v4/transaction-paid").With("status", "pending_refund"));
+
+        Assert.Equal(PaymentStatus.Processing, (await Read("1830855")).Status);
+    }
+
+    [Fact]
+    public async Task A_customer_goes_with_country_and_phone_as_on_a_charge()
+    {
+        Gateway.On("POST", "/1/customers", Answer("pagarme-v4/transaction-paid").Part("customer"));
+
+        var response = await Provider.Customers.CreateAsync(TestCharge.Customer(phone: "(11) 99999-8888"));
+
+        Assert.True(response.Success, response.Error?.Message);
+        Assert.Equal("br", Gateway.Last.At("country"));
+        Assert.Equal("""["+5511999998888"]""", Gateway.Last.At("phone_numbers"));
+    }
+
+    [Fact]
+    public async Task A_charge_that_was_split_is_read()
+    {
+        // An id as the reference shows one, which is text.
+        var rule = System.Text.Json.Nodes.JsonNode.Parse("""{ "object": "split_rule", "id": "sr_ck5gv9dr3005di96euc53hcsc", "recipient_id": "re_ck5gv9dr3005di96euc53hcsc", "percentage": 100 }""");
+        Gateway.On("GET", "/1/transactions/1830855", Answer("pagarme-v4/transaction-paid").With("split_rules", new System.Text.Json.Nodes.JsonArray(rule)));
+
+        Assert.Equal(PaymentStatus.Paid, (await Read("1830855")).Status);
     }
 }

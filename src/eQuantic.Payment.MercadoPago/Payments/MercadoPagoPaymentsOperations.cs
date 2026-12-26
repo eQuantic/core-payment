@@ -21,7 +21,7 @@ internal sealed class MercadoPagoPaymentsOperations(MercadoPagoPaymentsClient cl
 
         if (MercadoPagoRequirements.MissingFromPayment(request) is { } part)
         {
-            return MissingPaymentData.Refuse<Charge>(info, part, MercadoPagoRequirements.Purpose(request.Method));
+            return MissingPaymentData.Refuse(info, part, request.Method);
         }
 
         var body = mappers.GetMapper<CreateChargeRequest, MercadoPagoPaymentRequest>().Map(request)!;

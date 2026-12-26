@@ -22,7 +22,7 @@ internal sealed class MercadoPagoOrdersOperations(MercadoPagoOrdersClient client
 
         if (MercadoPagoRequirements.MissingFromOrder(request) is { } part)
         {
-            return MissingPaymentData.Refuse<Charge>(info, part, MercadoPagoRequirements.Purpose(request.Method));
+            return MissingPaymentData.Refuse(info, part, request.Method);
         }
 
         var body = mappers.GetMapper<CreateChargeRequest, MercadoPagoOrderRequest>().Map(request)!;

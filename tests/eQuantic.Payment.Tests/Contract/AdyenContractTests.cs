@@ -64,4 +64,25 @@ public class AdyenContractTests() : GatewayTest("adyen@v71")
         Assert.Equal(Id, response.Data!.Id);
         Assert.Equal("3000", Gateway.Last.At("amount.value"));
     }
+
+    [Fact]
+    public async Task A_refund_of_a_part_goes_with_its_amount()
+    {
+        Gateway.On("POST", $"/v71/payments/{Id}/refunds", Answer("adyen/refund").With("paymentPspReference", Id));
+
+        await Refunded(Id, Money.Brl(5));
+
+        Assert.Equal($$"""{"merchantAccount":"ADYEN_MERCHANT_ACCOUNT","amount":{"value":500,"currency":"BRL"},"reference":"{{Id}}"}""", Gateway.Last.Body);
+    }
+
+    [Fact]
+    public async Task A_boleto_says_which_link_is_its_pdf()
+    {
+        Gateway.On("POST", "/v71/payments", Answer("adyen/payment-boleto"));
+
+        var boleto = (await Provider.Charges.CreateAsync(TestCharge.Of(PaymentMethodType.Boleto))).Data!.Boleto!;
+
+        Assert.StartsWith("https://", boleto.PdfUrl, StringComparison.Ordinal);
+        Assert.Equal(boleto.PdfUrl, boleto.Url);
+    }
 }

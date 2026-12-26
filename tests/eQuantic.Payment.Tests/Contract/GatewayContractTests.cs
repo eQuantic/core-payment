@@ -49,9 +49,8 @@ public class GatewayContractTests
         if (taken.Exchange is null)
         {
             // Stripe charges MB WAY and Multibanco in euros only: a charge in reais is refused before it is sent.
-            Assert.False(response.Success);
-            Assert.False(string.IsNullOrWhiteSpace(response.Error!.Message));
-            Assert.Empty(gateway.Sent);
+            Assert.False(string.IsNullOrWhiteSpace(response.Error?.Code));
+            AssertRefused(response, gateway);
             return;
         }
 
@@ -130,6 +129,57 @@ public class GatewayContractTests
         Assert.True(response.Success, response.Error?.Message);
         Assert.Equal(id, response.Data!.Id);
         Assert.Equal(contract.Cancel.Status, response.Data.Status);
+    }
+
+    public static TheoryData<string, string> EveryCallToEveryGateway
+    {
+        get
+        {
+            var data = new TheoryData<string, string>();
+            foreach (var gateway in Gateways.All)
+            {
+                foreach (var call in Calls.Keys)
+                {
+                    data.Add(gateway.Name, call);
+                }
+            }
+
+            return data;
+        }
+    }
+
+    private static readonly Dictionary<string, Func<IPaymentProvider, PaymentMethodType, string, Task<(bool Success, PaymentError? Error)>>> Calls = new()
+    {
+        ["create"] = async (provider, method, _) => Outcome(await provider.Charges.CreateAsync(TestCharge.Of(method))),
+        ["read"] = async (provider, _, id) => Outcome(await provider.Charges.GetAsync(id)),
+        ["capture"] = async (provider, _, id) => Outcome(await provider.Charges.CaptureAsync(id, Part)),
+        ["cancel"] = async (provider, _, id) => Outcome(await provider.Charges.CancelAsync(id)),
+        ["refund"] = async (provider, _, id) => Outcome(await provider.Refunds.CreateAsync(new RefundRequest { ChargeId = id })),
+        ["refund in part"] = async (provider, _, id) => Outcome(await provider.Refunds.CreateAsync(new RefundRequest { ChargeId = id, Amount = Part })),
+    };
+
+    private static (bool Success, PaymentError? Error) Outcome<T>(PaymentResponse<T> response) => (response.Success, response.Error);
+
+    [Theory]
+    [MemberData(nameof(EveryCallToEveryGateway))]
+    public async Task What_the_gateway_refuses_is_a_failure_and_never_a_success(string name, string call)
+    {
+        var contract = Gateways.Named(name);
+        var token = DocumentedAnswer.Read("efi-pix/token");
+        var gateway = new DocumentedGateway().On("POST", "/oauth/token", token).On("POST", "/v1/authorize", token);
+        var refusal = DocumentedAnswer.Refusal(422);
+        foreach (var verb in new[] { "GET", "POST", "PUT", "PATCH", "DELETE" })
+        {
+            gateway.OnAnything(verb, refusal);
+        }
+
+        var (success, error) = await Calls[call](contract.Build(gateway), contract.Creates[0].Method, contract.Creates[0].Id);
+
+        Assert.False(success);
+        Assert.False(string.IsNullOrWhiteSpace(error!.Message));
+
+        // Unless it was refused here, for something the gateway does not do.
+        Assert.Equal(gateway.Sent.Count == 0 ? null : 422, error.HttpStatusCode);
     }
 
     [Fact]

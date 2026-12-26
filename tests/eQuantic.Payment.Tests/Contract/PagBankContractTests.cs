@@ -104,7 +104,8 @@ public class PagBankContractTests() : GatewayTest("pagseguro@orders")
     [Fact]
     public async Task What_PagBank_requires_is_asked_for_by_name()
     {
-        await AssertMissing(TestCharge.Of(PaymentMethodType.DebitCard, TestCharge.Token()), "CardDetails.Authentication");
+        await AssertMissing(TestCharge.Of(PaymentMethodType.DebitCard, TestCharge.Token()), "CardDetails.Authentication for DebitCard payments");
+        await AssertMissing(new CreateChargeRequest { Amount = Money.Brl(150), Method = PaymentMethodType.CreditCard, Customer = TestCharge.Customer() }, "CreateChargeRequest.Card");
         await AssertMissing(TestCharge.Of(PaymentMethodType.Pix, customer: TestCharge.Customer(document: null)), "CreateChargeRequest.Customer.Document");
         await AssertMissing(TestCharge.Of(PaymentMethodType.Boleto, customer: TestCharge.Customer(address: false)), "CreateChargeRequest.Customer.Address");
         await AssertMissing(TestCharge.Of(PaymentMethodType.Boleto, customer: TestCharge.Customer("Rua das Flores, 12", complement: null)), "neighborhood");
@@ -116,5 +117,85 @@ public class PagBankContractTests() : GatewayTest("pagseguro@orders")
         Gateway.On("GET", "/charges/*", Answer("pagbank/charge-refunded-in-part"));
 
         Assert.Equal(PaymentStatus.PartiallyRefunded, (await Read("CHAR_D32A01A9-92A6-4755-B21D-7B6A1291F7AD")).Status);
+    }
+
+    [Theory]
+    [InlineData("AUTHORIZED", PaymentStatus.Authorized)]
+    [InlineData("PAID", PaymentStatus.Paid)]
+    [InlineData("IN_ANALYSIS", PaymentStatus.Processing)]
+    [InlineData("DECLINED", PaymentStatus.Failed)]
+    [InlineData("CANCELED", PaymentStatus.Canceled)]
+    [InlineData("WAITING", PaymentStatus.Pending)]
+    public async Task Every_status_a_charge_has_is_known(string status, PaymentStatus expected)
+    {
+        Gateway.On("GET", "/charges/*", Answer("pagbank/order-card").Part("charges[0]").With("status", status));
+
+        Assert.Equal(expected, (await Read(Payment)).Status);
+    }
+
+    [Theory]
+    [InlineData("CANCELED", 0, PaymentStatus.Refunded)]
+    [InlineData("PAID", 500, PaymentStatus.Refunded)]
+    [InlineData("PAID", 0, PaymentStatus.Processing)]
+    [InlineData("DECLINED", 0, PaymentStatus.Failed)]
+    public async Task A_refund_says_what_became_of_the_refund_and_of_how_much(string status, int refunded, PaymentStatus expected)
+    {
+        Gateway.On("POST", $"/charges/{Payment}/cancel", Answer("pagbank/charge-refunded-in-part").With("id", Payment).With("status", status).With("amount.summary.refunded", refunded));
+
+        var refund = await Refunded(Payment, Money.Brl(5));
+
+        Assert.Equal("500", Gateway.Last.At("amount.value"));
+        Assert.Equal((expected, Money.Brl(5)), (refund.Status, refund.Amount));
+    }
+
+    [Fact]
+    public async Task A_Pix_gives_its_image_and_when_it_expires()
+    {
+        Gateway.On("POST", "/orders", Answer("pagbank/order-pix-waiting"));
+
+        var response = await Provider.Charges.CreateAsync(TestCharge.Of(PaymentMethodType.Pix, pix: new PixDetails { ExpiresIn = TimeSpan.FromMinutes(45) }));
+
+        Assert.Equal("PIX", Gateway.Last.At("charges[0].payment_method.type"));
+        Assert.StartsWith("https://", response.Data!.Pix!.QrCodeImageUrl, StringComparison.Ordinal);
+        Assert.NotNull(response.Data.Pix.ExpiresAt);
+    }
+
+    [Fact]
+    public async Task A_boleto_says_which_link_is_its_pdf()
+    {
+        Gateway.On("POST", "/orders", Answer("pagbank/order-boleto"));
+
+        var boleto = (await Provider.Charges.CreateAsync(TestCharge.Of(PaymentMethodType.Boleto))).Data!.Boleto!;
+
+        Assert.False(string.IsNullOrWhiteSpace(boleto.PdfUrl));
+        Assert.Equal(boleto.PdfUrl, boleto.Url);
+    }
+
+    [Fact]
+    public async Task A_Pix_is_captured_and_canceled_through_the_payment_of_its_order()
+    {
+        Gateway
+            .On("GET", $"/orders/{Id}", Answer("pagbank/order-pix-waiting"))
+            .On("POST", "/charges/*/capture", Answer("pagbank/order-card").Part("charges[0]"))
+            .On("POST", "/charges/*/cancel", Answer("pagbank/charge-refunded-whole"));
+
+        var captured = await Provider.Charges.CaptureAsync(Id);
+        var canceled = await Provider.Charges.CancelAsync(Id);
+
+        Assert.Equal((Id, Id), (captured.Data!.Id, canceled.Data!.Id));
+        Assert.All(Gateway.Sent.Where(sent => sent.Method == "POST"), sent => Assert.StartsWith("/charges/CHAR_", sent.Path, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_order_with_no_payment_is_neither_captured_nor_canceled()
+    {
+        Gateway.On("GET", $"/orders/{Id}", Answer("pagbank/order-pix-qr-code").With("charges", null));
+
+        var captured = await Provider.Charges.CaptureAsync(Id);
+        var canceled = await Provider.Charges.CancelAsync(Id);
+
+        Assert.Contains("no payment to capture", captured.Error!.Message, StringComparison.Ordinal);
+        Assert.Contains("no payment to cancel", canceled.Error!.Message, StringComparison.Ordinal);
+        Assert.All(Gateway.Sent, sent => Assert.Equal("GET", sent.Method));
     }
 }

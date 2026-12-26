@@ -16,6 +16,6 @@ public static class GatewayJson
         PropertyNamingPolicy = naming,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         NumberHandling = JsonNumberHandling.AllowReadingFromString,
-        Converters = { new LenientTextJsonConverter(), new LenientDateJsonConverter() },
+        Converters = { new LenientTextJsonConverter(), new LenientDateJsonConverter(), new TextDictionaryJsonConverter() },
     };
 }

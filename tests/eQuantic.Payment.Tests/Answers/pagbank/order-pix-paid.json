@@ -1,5 +1,5 @@
 {
-  "page": "https://developer.pagbank.com.br/reference/criar-pedido-com-qr-code-pix",
+  "page": "https://developer.pagbank.com.br/reference/criar-pedido-com-qr-code-pix-v2",
   "status": 200,
   "call": "read",
   "body": {

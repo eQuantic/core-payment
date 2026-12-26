@@ -1,4 +1,5 @@
 using eQuantic.Payment.Models;
+using eQuantic.Payment.Models.Results;
 
 namespace eQuantic.Payment.Abstractions;
 
@@ -27,7 +28,7 @@ public static class MissingPaymentData
     /// <summary>
     /// The refusal of a request that lacks <paramref name="part"/>, the property to fill in
     /// (<c>CreateChargeRequest.CustomerIpAddress</c>), which <paramref name="provider"/> needs for
-    /// <paramref name="purpose"/> (<c>to charge a card</c>).
+    /// <paramref name="purpose"/> (<c>to capture a charge</c>).
     /// </summary>
     public static PaymentResponse<T> Refuse<T>(ProviderInfo provider, string part, string purpose)
         => PaymentResponse<T>.Fail(provider, new PaymentError
@@ -35,4 +36,8 @@ public static class MissingPaymentData
             Code = Code,
             Message = $"Provider '{provider.Key}' needs {part} {purpose}.",
         });
+
+    /// <summary>The refusal of a charge by <paramref name="method"/> that lacks <paramref name="part"/>.</summary>
+    public static PaymentResponse<Charge> Refuse(ProviderInfo provider, string part, PaymentMethodType method)
+        => Refuse<Charge>(provider, part, $"for {method} payments");
 }

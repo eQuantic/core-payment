@@ -76,7 +76,7 @@ public class AsaasContractTests() : GatewayTest("asaas@v3")
     {
         var earlier = System.Text.Json.Nodes.JsonNode.Parse("""{ "dateCreated": "2024-10-01 10:19:06", "status": "DONE", "value": 10 }""");
         var latest = System.Text.Json.Nodes.JsonNode.Parse("""{ "dateCreated": "2024-10-18 10:19:06", "status": "PENDING", "value": 40 }""");
-        Gateway.On("POST", $"/v3/payments/{Id}/refund", Answer("asaas/payment-refunded").With("refunds", new System.Text.Json.Nodes.JsonArray(earlier, latest)));
+        Gateway.On("POST", $"/v3/payments/{Id}/refund", Answer("asaas/payment-refunded").With("refunds", new System.Text.Json.Nodes.JsonArray(latest, earlier)));
 
         var refund = await Refunded(Id, Money.Brl(40));
 
@@ -87,6 +87,8 @@ public class AsaasContractTests() : GatewayTest("asaas@v3")
     [InlineData("REFUND_IN_PROGRESS", PaymentStatus.Processing)]
     [InlineData("AWAITING_CHARGEBACK_REVERSAL", PaymentStatus.Chargeback)]
     [InlineData("AUTHORIZED", PaymentStatus.Authorized)]
+    [InlineData("DUNNING_REQUESTED", PaymentStatus.Pending)]
+    [InlineData("DUNNING_RECEIVED", PaymentStatus.Paid)]
     public async Task Every_status_a_payment_has_is_known(string status, PaymentStatus expected)
     {
         Gateway.On("GET", $"/v3/payments/{Id}", Answer("asaas/payment").With("billingType", "CREDIT_CARD").With("refunds", null).With("status", status));
@@ -109,5 +111,27 @@ public class AsaasContractTests() : GatewayTest("asaas@v3")
 
         Assert.True(whole.Success, whole.Error?.Message);
         Assert.Equal(PaymentStatus.Paid, whole.Data!.Status);
+    }
+
+    [Theory]
+    [InlineData("REFUNDED", PaymentStatus.Refunded)]
+    [InlineData("REFUND_REQUESTED", PaymentStatus.Processing)]
+    public async Task A_refund_with_no_entry_of_its_own_is_read_from_the_payment(string status, PaymentStatus expected)
+    {
+        Gateway.On("POST", $"/v3/payments/{Id}/refund", Answer("asaas/payment-refunded").With("refunds", null).With("status", status));
+
+        Assert.Equal(expected, (await Refunded(Id)).Status);
+    }
+
+    [Fact]
+    public async Task A_customer_Asaas_already_has_goes_by_its_id_and_none_is_created()
+    {
+        Gateway.On("POST", "/v3/payments", Answer("asaas/payment")).On("GET", "/v3/payments/*/identificationField", Answer("asaas/boleto-line"));
+
+        var response = await Provider.Charges.CreateAsync(new CreateChargeRequest { Amount = Money.Brl(150), Method = PaymentMethodType.Boleto, CustomerId = "cus_G7Dvo4iphUNk" });
+
+        Assert.True(response.Success, response.Error?.Message);
+        Assert.Equal("cus_G7Dvo4iphUNk", Gateway.Sent[0].At("customer"));
+        Assert.DoesNotContain(Gateway.Sent, sent => sent.Path == "/v3/customers");
     }
 }

@@ -22,7 +22,7 @@ internal sealed class PagSeguroOrdersOperations(PagSeguroOrdersClient client, Pr
 
         if (PagSeguroRequirements.Missing(request) is { } part)
         {
-            return MissingPaymentData.Refuse<Charge>(info, part, PagSeguroRequirements.Purpose(request.Method));
+            return MissingPaymentData.Refuse(info, part, request.Method);
         }
 
         var body = mappers.GetMapper<CreateChargeRequest, PagSeguroOrderRequest>().Map(request)!;

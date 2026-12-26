@@ -1,6 +1,3 @@
-using System.Text.Json.Serialization;
-using eQuantic.Payment.Http;
-
 namespace eQuantic.Payment.Pagarme.V4.Models;
 
 // Faithful wire models for the legacy Pagar.me API (/1), mirroring the official reference 1:1
@@ -330,9 +327,7 @@ public sealed class V4TransactionResponse
     public List<V4Item>? Items { get; set; }
     public V4Card? Card { get; set; }
     public List<V4SplitRule>? SplitRules { get; set; }
-    [JsonConverter(typeof(TextDictionaryJsonConverter))]
     public Dictionary<string, string>? Metadata { get; set; }
-    [JsonConverter(typeof(TextDictionaryJsonConverter))]
     public Dictionary<string, string>? AntifraudMetadata { get; set; }
 }
 

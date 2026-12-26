@@ -86,6 +86,34 @@ public class EfiCobrancasContractTests() : GatewayTest("efi@cobrancas")
         AssertRefused(await Provider.Charges.CreateAsync(TestCharge.Of(PaymentMethodType.DebitCard)), "payment_method_type_unsupported", "DebitCard");
         await AssertMissing(TestCharge.Of(PaymentMethodType.CreditCard, TestCharge.Number()), "CreateChargeRequest.Card.Token");
     }
+
+    [Theory]
+    [InlineData("5511999998888", "11999998888")]
+    [InlineData("(11) 99999-8888", "11999998888")]
+    [InlineData("5533334444", "5533334444")]
+    public async Task The_phone_goes_without_the_countrys_code(string phone, string expected)
+        => Assert.Equal(expected, (await Sent(TestCharge.Of(PaymentMethodType.Boleto, customer: TestCharge.Customer(phone: phone)))).At("payment.banking_billet.customer.phone_number"));
+
+    [Fact]
+    public async Task A_charge_read_again_has_the_reference_it_was_created_with()
+    {
+        Gateway.On("GET", "/v1/charge/*", Answer("efi-cobrancas/charge-card-read").With("data.custom_id", "order-9").With("data.payment.credit_card.installments", 3));
+
+        var charge = await Read("391");
+
+        Assert.Equal(("order-9", 3), (charge.ReferenceId, charge.Card!.Installments));
+    }
+}
+
+/// <summary>Efí's Pix API, as <c>https://dev.efipay.com.br/docs/api-pix</c> has it.</summary>
+public class EfiPixContractTests() : GatewayTest("efi@pix")
+{
+    [Fact]
+    public async Task What_is_not_a_Pix_is_refused_as_on_every_gateway()
+    {
+        AssertRefused(await Provider.Charges.CreateAsync(TestCharge.Of(PaymentMethodType.Boleto)), "payment_method_type_unsupported", "only supports PIX");
+        Assert.Empty(Gateway.Sent);
+    }
 }
 
 /// <summary>Both of Efí's APIs ask for a token first, and may refuse the credentials there.</summary>

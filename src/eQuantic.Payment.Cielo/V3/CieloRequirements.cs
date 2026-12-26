@@ -20,14 +20,6 @@ internal static class CieloRequirements
         _ => null,
     };
 
-    /// <summary>What the request is for, as a refusal says it.</summary>
-    public static string Purpose(PaymentMethodType method) => method switch
-    {
-        PaymentMethodType.Boleto => "to issue a boleto",
-        PaymentMethodType.DebitCard => "to charge a debit card",
-        _ => "to charge a card",
-    };
-
     private static string? MissingFromCard(CreateChargeRequest request)
         => MissingPaymentData.First((request.Card, "CreateChargeRequest.Card"), (request.Card?.Brand, "CreateChargeRequest.Card.Brand"));
 }

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using eQuantic.Payment.Http;
 using Xunit;
 
@@ -70,7 +69,6 @@ public class GatewayJsonTests
 
         public DateTimeOffset? ExpiresAt { get; set; }
 
-        [JsonConverter(typeof(TextDictionaryJsonConverter))]
         public Dictionary<string, string>? Metadata { get; set; }
     }
 }

@@ -54,15 +54,17 @@ public class CieloContractTests() : GatewayTest("cielo@3.0")
     }
 
     [Theory]
-    [InlineData(10)]
-    [InlineData(11)]
-    public async Task A_voided_and_a_refunded_sale_both_give_the_money_back(int status)
+    [InlineData(10, PaymentStatus.Refunded)]
+    [InlineData(11, PaymentStatus.Refunded)]
+    [InlineData(3, PaymentStatus.Failed)]
+    [InlineData(13, PaymentStatus.Failed)]
+    public async Task A_voided_and_a_refunded_sale_both_give_the_money_back(int status, PaymentStatus expected)
     {
         Gateway.On("PUT", $"/1/sales/{Id}/void", Answer("cielo/sale-voided").With("Status", status));
 
         var refund = await Refunded(Id);
 
-        Assert.Equal(PaymentStatus.Refunded, refund.Status);
+        Assert.Equal(expected, refund.Status);
         Assert.Equal(status.ToString(), refund.ProviderStatus);
     }
 
@@ -87,6 +89,10 @@ public class CieloContractTests() : GatewayTest("cielo@3.0")
     [InlineData("elo", "Elo")]
     [InlineData("amex", "Amex")]
     [InlineData("hipercard", "Hipercard")]
+    [InlineData("aura", "Aura")]
+    [InlineData("jcb", "JCB")]
+    [InlineData("diners", "Diners")]
+    [InlineData("discover", "Discover")]
     public async Task The_brand_is_the_one_Cielo_lists(string brand, string expected)
         => Assert.Equal(expected, (await Sent(TestCharge.Of(PaymentMethodType.CreditCard, new CardDetails { Token = "tok_test", Brand = brand }))).At("Payment.CreditCard.Brand"));
 
@@ -100,6 +106,7 @@ public class CieloContractTests() : GatewayTest("cielo@3.0")
         Assert.Equal("Avenida Paulista", sent.At("Customer.Address.Street"));
         Assert.Equal("1000", sent.At("Customer.Address.Number"));
         Assert.Equal("Bela Vista", sent.At("Customer.Address.District"));
+        Assert.Equal("Sala 201", sent.At("Customer.Address.Complement"));
         Assert.Equal("São Paulo", sent.At("Customer.Address.City"));
         Assert.Equal("SP", sent.At("Customer.Address.State"));
         Assert.Equal("01310-100", sent.At("Customer.Address.ZipCode"));
@@ -135,4 +142,33 @@ public class CieloContractTests() : GatewayTest("cielo@3.0")
     }
 
     private static string Compact(string json) => json.Replace(" ", "").Replace("\n", "");
+
+    [Fact]
+    public async Task A_stored_card_goes_by_its_token()
+        => Assert.Equal("tok_test", (await Sent(TestCharge.Of(PaymentMethodType.CreditCard, TestCharge.Token()))).At("Payment.CreditCard.CardToken"));
+
+    [Fact]
+    public async Task A_capture_and_a_cancel_say_what_became_of_the_sale()
+    {
+        Gateway
+            .On("PUT", $"/1/sales/{Id}/capture", Answer("cielo/sale-captured"))
+            .On("PUT", $"/1/sales/{Id}/void", Answer("cielo/sale-pix-refund-scheduled"));
+
+        var captured = await Provider.Charges.CaptureAsync(Id, Money.Brl(30));
+        var canceled = await Provider.Charges.CancelAsync(Id);
+
+        Assert.Equal((PaymentStatus.Paid, Money.Brl(30)), (captured.Data!.Status, captured.Data.Amount));
+
+        // Status 2 is a paid sale on a capture. On a void, it is one whose money is on its way back.
+        Assert.Equal(PaymentStatus.Processing, canceled.Data!.Status);
+    }
+
+    [Fact]
+    public async Task A_code_answered_as_a_number_does_not_lose_the_refund()
+    {
+        // The page's example has "ReturnCode": "0", and its table types the codes as numbers.
+        Gateway.On("PUT", $"/1/sales/{Id}/void", Answer("cielo/sale-pix-refund-scheduled").With("ReturnCode", 0).With("ReasonMessage", 8));
+
+        Assert.Equal(PaymentStatus.Processing, (await Refunded(Id)).Status);
+    }
 }

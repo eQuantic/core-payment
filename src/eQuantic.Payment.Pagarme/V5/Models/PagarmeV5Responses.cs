@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using eQuantic.Payment.Http;
 
 namespace eQuantic.Payment.Pagarme.V5.Models;
 
@@ -29,7 +28,6 @@ public sealed class V5OrderResponse
     public DateTimeOffset? UpdatedAt { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
 
-    [JsonConverter(typeof(TextDictionaryJsonConverter))]
     public Dictionary<string, string>? Metadata { get; set; }
 }
 
@@ -84,7 +82,6 @@ public sealed class V5ChargeResponse
     public V5CustomerResponse? Customer { get; set; }
     public V5TransactionResponse? LastTransaction { get; set; }
 
-    [JsonConverter(typeof(TextDictionaryJsonConverter))]
     public Dictionary<string, string>? Metadata { get; set; }
 }
 
@@ -211,7 +208,6 @@ public sealed class V5CustomerResponse
     public DateTimeOffset? Birthdate { get; set; }
     public DateTimeOffset? CreatedAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
-    [JsonConverter(typeof(TextDictionaryJsonConverter))]
     public Dictionary<string, string>? Metadata { get; set; }
 }
 

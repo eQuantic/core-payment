@@ -26,13 +26,4 @@ internal static class PagSeguroRequirements
                 _ => null,
             };
     }
-
-    /// <summary>What the request is for, as a refusal says it.</summary>
-    public static string Purpose(PaymentMethodType method) => method switch
-    {
-        PaymentMethodType.Boleto => "to issue a boleto",
-        PaymentMethodType.Pix => "to create a Pix",
-        PaymentMethodType.DebitCard => "to charge a debit card",
-        _ => "to charge a card",
-    };
 }

@@ -33,7 +33,7 @@ internal sealed class EfiCobrancasOperations(EfiCobrancasClient client, Provider
         if (request.Method == PaymentMethodType.CreditCard
             && MissingPaymentData.First((request.Card?.Token, "CreateChargeRequest.Card.Token")) is { } part)
         {
-            return MissingPaymentData.Refuse<Charge>(info, part, "to charge a card");
+            return MissingPaymentData.Refuse(info, part, request.Method);
         }
 
         var body = mappers.GetMapper<CreateChargeRequest, EfiOneStepRequest>().Map(request)!;

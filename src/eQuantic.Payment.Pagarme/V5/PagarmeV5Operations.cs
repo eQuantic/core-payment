@@ -19,7 +19,7 @@ internal sealed class PagarmeV5ChargeOperations(PagarmeClientV5 client, Provider
 
         if (request.CustomerId is null && request.Customer is null)
         {
-            return MissingPaymentData.Refuse<Charge>(info, $"{nameof(CreateChargeRequest)}.{nameof(CreateChargeRequest.Customer)}", "or the id of a customer it has");
+            return MissingPaymentData.Refuse(info, "CreateChargeRequest.Customer", request.Method);
         }
 
         var order = mappers.GetMapper<CreateChargeRequest, V5OrderRequest>().Map(request)!;

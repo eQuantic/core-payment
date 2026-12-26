@@ -1,5 +1,6 @@
 using System.Net;
 using eQuantic.Payment.Abstractions;
+using eQuantic.Payment.Cielo;
 using eQuantic.Payment.DependencyInjection;
 using eQuantic.Payment.Stripe;
 using eQuantic.Payment.Tests.Contract;
@@ -33,5 +34,24 @@ public class RegisteredGatewaysTests
         Assert.Equal(["2024-06-20", "2026-09-30.endive"], Enumerable.Range(0, 2).Select(i => handler.Header(i, "Stripe-Version")));
         Assert.Equal(["Bearer sk_test_a", "Bearer sk_test_b"], Enumerable.Range(0, 2).Select(i => handler.Header(i, "Authorization")));
         Assert.All(handler.RequestPaths, path => Assert.Equal("https://api.stripe.com/v1/payment_intents", path));
+    }
+
+    [Fact]
+    public async Task Cielos_boletos_go_to_the_bank_it_was_registered_with()
+    {
+        var handler = new StubHttpMessageHandler().EnqueueJson(HttpStatusCode.OK, DocumentedAnswer.Read("cielo/sale-boleto").Body);
+        var services = new ServiceCollection();
+        services.AddPayments(payments => payments.AddCielo(options =>
+        {
+            options.MerchantId = "id";
+            options.MerchantKey = "key";
+            options.BoletoProvider = "Bradesco2";
+        }));
+        services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => handler));
+        await using var provider = services.BuildServiceProvider();
+
+        await provider.GetRequiredService<IPaymentProviderFactory>().Get("cielo").Charges.CreateAsync(TestCharge.Of(Models.PaymentMethodType.Boleto));
+
+        Assert.Contains("\"Provider\":\"Bradesco2\"", handler.LastRequestBody, StringComparison.Ordinal);
     }
 }

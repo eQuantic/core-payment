@@ -27,6 +27,9 @@ public sealed record DocumentedAnswer(string Page, int Status, string Call, stri
             file["body"]!.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
     }
 
+    /// <summary>A refusal in no gateway's own words, for a test about what becomes of any refusal.</summary>
+    public static DocumentedAnswer Refusal(int status) => new("none", status, "any", "{}");
+
     /// <summary>The same answer with <paramref name="value"/> at <paramref name="path"/>, such as <c>charges[0].status</c>.</summary>
     public DocumentedAnswer With(string path, JsonNode? value)
     {
