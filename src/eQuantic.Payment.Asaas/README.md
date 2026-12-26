@@ -14,6 +14,28 @@ dotnet add package eQuantic.Payment.Asaas
 using eQuantic.Payment.DependencyInjection;
 using eQuantic.Payment.Asaas;
 
+builder.Services.AddPayments(payments => payments.AddAsaas());
+```
+
+Its options come from the application's configuration, in the `eQuanticPayment:Asaas` section:
+
+```json
+{
+  "eQuanticPayment": {
+    "Asaas": { "ApiKey": "$aact_prod_..." }
+  }
+}
+```
+
+Or from the environment, `eQuanticPayment__Asaas__ApiKey` for one. The provider then answers through
+`IPaymentProvider`, from `IPaymentProviderFactory.Get("asaas")` or as the default, and every response names the
+version that answered. Where there is more than one gateway, `eQuanticPayment:Default` as `asaas`
+(`eQuanticPayment__Default=asaas`) makes it this one. [How the configuration
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
+The options can be written in code instead, and then the section is not read:
+
+```csharp
 services.AddPayments(payments => payments
     .AddAsaas(o =>
     {
@@ -21,16 +43,20 @@ services.AddPayments(payments => payments
     }, asDefault: true));
 ```
 
-The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("asaas")` or as
-the default, and every response names the version that answered.
+## Settings
 
-Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `asaas`, in
-`appsettings.json` or in the environment (`eQuanticPayment__Default=asaas`), makes it this one. [How the setting
-works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+| Setting | Required | What it is |
+|---|---|---|
+| `ApiKey` | yes | the API key: `$aact_prod_...`, or `$aact_hmlg_...` for the sandbox. In a shell, give it between single quotes: a `$` starts a variable there |
+| `Version` | | `v3`, the only one |
+| `BaseUrl` | | another address for the API: `https://api-sandbox.asaas.com/v3/` for the sandbox |
+
+With no credentials there, the gateway is left out and the application starts without it. With part of what is required, or
+a setting that is misspelt or cannot be used, the application does not start, and the error names each setting by its path.
 
 ## Versions
 
-| Option | In the setting | What it talks to |
+| Option in code | With its name | What it talks to |
 |---|---|---|
 | `AsaasApiVersion.V3` (default) | `asaas@v3` | API v3, decimal amounts, the `access_token` header |
 

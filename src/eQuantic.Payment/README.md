@@ -14,49 +14,53 @@ dotnet add package eQuantic.Payment.Stripe   # or any other provider package
 
 ```csharp
 using eQuantic.Payment.DependencyInjection;
+using eQuantic.Payment.Pagarme;
 using eQuantic.Payment.Stripe;
 
-services.AddPayments(payments => payments
-    .AddStripe(o => o.ApiKey = configuration["Stripe:ApiKey"]!, asDefault: true));
+builder.Services.AddPayments(payments => payments
+    .AddPagarme()
+    .AddStripe());
 ```
+
+Each gateway takes its credentials, its version and its other options from the configuration, as the next section
+explains. Or give them [in
+code](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#options-written-in-code): `.AddStripe(o => o.ApiKey = key)`.
 
 ## Choose the gateway by configuration
 
-Register every gateway the application may use, once. The credentials are yours to keep where you keep them:
-
-```csharp
-builder.Services.AddPayments(payments => payments
-    .AddPagarme(o => o.ApiKey = builder.Configuration["Pagarme:ApiKey"]!, asDefault: true)
-    .AddStripe(o => o.ApiKey = builder.Configuration["Stripe:ApiKey"]!));
-```
-
-Then name the default one in the `eQuanticPayment` section of the configuration. The package finds that section by
-itself, and nothing in the code changes, neither the registration nor what calls `GetDefault()`:
+The code above says which gateways the application knows. Which of them an environment has, with which credentials, and
+which one answers, is its configuration, in the `eQuanticPayment` section. The package finds that section by itself:
 
 ```json
 {
   "eQuanticPayment": {
-    "Default": "stripe"
+    "Default": "stripe",
+    "Stripe": { "ApiKey": "sk_live_...", "Version": "2026-12-16.endive", "WebhookSecret": "whsec_..." },
+    "Pagarme": { "ApiKey": "sk_..." }
   }
 }
 ```
 
-To move to the other gateway, change the setting and restart. It can come from anywhere .NET reads its configuration,
-with the usual precedence: `appsettings.json`, `appsettings.Production.json`, a secret store, the command line
-(`--eQuanticPayment:Default=pagarme`) or the environment, where two underscores stand for the colon:
+To move to the other gateway, change `Default` and restart. To add one, give it its section. Nothing in the code
+changes, neither the registration nor what calls `GetDefault()`.
+
+The settings can come from anywhere .NET reads its configuration, with the usual precedence: `appsettings.json`,
+`appsettings.Production.json`, a secret store, the command line (`--eQuanticPayment:Default=pagarme`) or the
+environment, where two underscores stand for the colon. Keep credentials out of the files you commit:
 
 ```bash
 eQuanticPayment__Default=pagarme
+eQuanticPayment__Pagarme__ApiKey=sk_...
 ```
 
 ### What decides
 
 1. `eQuanticPayment:Default`, when it is there and not blank.
-2. The gateway registered with `asDefault: true`. When several are, the last of them.
-3. The first gateway registered.
+2. The gateway registered in code with `asDefault: true`. When several are, the last of them.
+3. The first gateway registered, of those the environment has.
 
-The setting is read once, when the application starts. `Get("stripe")` and `Get("stripe", "2026-12-16.endive")` give the
-gateway they name whatever the default is, and `GetDefault().Info.Key` says which one is in effect.
+`Get("stripe")` and `Get("stripe", "2026-12-16.endive")` give the gateway they name whatever the default is, and
+`GetDefault().Info.Key` says which one is in effect.
 
 ### The names
 
@@ -74,30 +78,97 @@ every answer. Upper and lower case are the same.
 | Asaas | `asaas` | `asaas@v3` |
 | Efí | `efi` | `efi@pix`, `efi@cobrancas` |
 
-The setting chooses among what the code registers. To move between two versions of a gateway, register it at both:
+### Each gateway's settings
+
+A gateway's section has its options, under the names they have in code. Each package's page says what each one is:
+
+| Gateway | Section | Credentials | Also required | The others |
+|---|---|---|---|---|
+| [Pagar.me](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment.Pagarme/README.md#settings) | `Pagarme` | `ApiKey` | | `Version`, `BaseUrl` |
+| [Stripe](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment.Stripe/README.md#settings) | `Stripe` | `ApiKey`, `WebhookSecret` (only to verify notifications) | | `Version`, `BaseUrl`, `WebhookTolerance` |
+| [Mercado Pago](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment.MercadoPago/README.md#settings) | `MercadoPago` | `AccessToken` | | `Version`, `BaseUrl` |
+| [PagSeguro / PagBank](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment.PagSeguro/README.md#settings) | `PagSeguro` | `Token` | | `Version`, `BaseUrl` |
+| [Cielo](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment.Cielo/README.md#settings) | `Cielo` | `MerchantId`, `MerchantKey` | | `Version`, `BaseUrl`, `QueryBaseUrl`, `BoletoProvider` |
+| [Adyen](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment.Adyen/README.md#settings) | `Adyen` | `ApiKey` | `MerchantAccount` | `Version`, `BaseUrl` |
+| [Asaas](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment.Asaas/README.md#settings) | `Asaas` | `ApiKey` | | `Version`, `BaseUrl` |
+| [Efí](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment.Efi/README.md#settings), Pix API | `Efi` | `ClientId`, `ClientSecret`, `Certificate` | `PixKey` | `Version`, `BaseUrl`, `Sandbox` |
+| [Efí](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment.Efi/README.md#settings), Cobranças API | `Efi` | `ClientId`, `ClientSecret` | | `Version`, `BaseUrl`, `Sandbox` |
+
+- **With none of its credentials, a gateway is left out,** and the application starts without it. A blank setting is one
+  that is not there. So a version or an address can be in the settings of every environment, and the key only where the
+  gateway is used. `GetRegistered()` says which gateways there are.
+- **With some of them, it has to have all it requires,** or the application does not start.
+- **`Version` is written as the answers name it,** what follows the `@` in the table above: `2026-12-16.endive`, `v4`,
+  `pix`. Without it, the version is the one the code gets when it names none.
+- **An address** is absolute, `https://` included, with or without its last `/`. **A length of time** has its hours,
+  minutes and seconds: `00:05:00`.
+- **They are read once,** when the application starts. A change takes a restart.
+
+Name the `Default` wherever an environment has more than one gateway. With no `Default`, one whose key was forgotten is
+left out, and the first of the others answers. With it, the application does not start and the error says why.
+
+### Two versions of a gateway
+
+A section that is a list registers one version for each of its items, each with all its options, credentials included:
+
+```json
+{
+  "eQuanticPayment": {
+    "Default": "stripe@2025-04-30.basil",
+    "Stripe": [
+      { "Version": "2025-04-30.basil", "ApiKey": "sk_live_..." },
+      { "Version": "2026-12-16.endive", "ApiKey": "sk_live_..." }
+    ]
+  }
+}
+```
+
+`stripe` alone is the last of the list. In the environment an item goes by its place, counted from zero:
+`eQuanticPayment__Stripe__1__ApiKey`.
+
+### Options written in code
 
 ```csharp
 builder.Services.AddPayments(payments => payments
-    .AddStripe(o => { o.ApiKey = key; o.Version = StripeApiVersion.V2025_04_30_Basil; })
-    .AddStripe(o => { o.ApiKey = key; o.Version = StripeApiVersion.V2026_12_16_Endive; }));
+    .AddStripe(o =>
+    {
+        o.ApiKey  = key;
+        o.Version = StripeApiVersion.V2026_12_16_Endive;
+    }, asDefault: true)
+    .AddPagarme());
 ```
 
-`stripe@2025-04-30.basil` and `stripe@2026-12-16.endive` then name each one, and `stripe` alone is the version
-registered last.
+A registration takes its options from one place: from the code when it gives them, from the configuration when it does
+not. The code wins. When it gives a gateway's options, that gateway's section changes none of them, and the log has a
+warning at startup when the section is there. A gateway can be registered both ways, for two versions of it: one that both
+give is the code's. `eQuanticPayment:Default` chooses among all of them.
 
-### When the setting is wrong
+In code, an empty credential stops the registration with an `ArgumentException`: only the registration with no options
+leaves a gateway out.
 
-A gateway or a version that is not registered stops the application as it starts, with an `OptionsValidationException`.
-No other gateway ever answers in its place:
+### When a setting is wrong
+
+It stops the application as it starts, with an `OptionsValidationException` that has every error at once: a setting that
+is missing, one that is none of the gateway's, a value that its option does not take, and a default that is not there.
+No other gateway ever answers in its place. Each error names its setting by its full path:
 
 ```text
-The default payment gateway that 'eQuanticPayment:Default' names is not registered. Registered: pagarme@v5,
-stripe@2025-04-30.basil. Set it to one of them, as 'name' or 'name@version', or remove it to keep the default the code
-registers.
+'eQuanticPayment:Cielo' has part of what the gateway needs and lacks 'eQuanticPayment:Cielo:MerchantKey'. Add what is
+missing, or remove the credentials to leave the gateway out.
+
+'eQuanticPayment:Stripe:ApiKye' is not a setting of 'eQuanticPayment:Stripe', which takes ApiKey, Version, BaseUrl,
+WebhookSecret, WebhookTolerance.
+
+The default payment gateway that 'eQuanticPayment:Default' names is not registered. Registered: pagarme@v5. stripe was
+left out: 'eQuanticPayment:Stripe' has no credentials. Set it to one of them, as 'name' or 'name@version', or remove it to
+keep the default the code registers.
 ```
 
-The message never repeats the setting's value, in case a key was pasted there. A section or a setting whose own name is
-misspelt is one that is not there, so the code decides: check `GetDefault().Info.Key` when a change seems to do nothing.
+No error, and no log, repeats a value: it may be a key in the wrong place.
+
+A gateway's section takes that gateway's settings and nothing else, so keep yours, such as a publishable key for the
+browser, in a section of your own. What the package cannot know is wrong is the section of a gateway that the code does not
+register: it is not read.
 
 ### Another section, or no host
 
@@ -105,30 +176,33 @@ Give the registration a section to have it read instead of `eQuanticPayment`, wh
 
 ```csharp
 builder.Services.AddPayments(builder.Configuration.GetSection("Checkout:Gateways"), payments => payments
-    .AddPagarme(o => o.ApiKey = builder.Configuration["Pagarme:ApiKey"]!)
-    .AddStripe(o => o.ApiKey = builder.Configuration["Stripe:ApiKey"]!));
+    .AddPagarme()
+    .AddStripe());
 ```
 
 The package finds `eQuanticPayment` through the `IConfiguration` in the container, which every .NET host puts there. A
 program that builds its own `ServiceCollection` gives the section this way, or adds its `IConfiguration` to the services.
 With no host to start, a wrong setting is reported when `IPaymentProviderFactory` is first resolved.
 
+### A gateway of your own
+
+`AddProvider` registers one with the options your code gives, and `AddConfiguredProvider` one that takes them from its
+section, under the same rules as the eight above:
+
+```csharp
+payments.AddConfiguredProvider(
+    "acme", "Acme", ["v1"],
+    settings => new AcmeOptions { ApiKey = settings.Credential("ApiKey"), BaseUrl = settings.Address("BaseUrl") },
+    options => "v1",
+    (services, options) => new AcmeProvider(services.GetRequiredService<IHttpClientFactory>(), options));
+```
+
 ### Before you move the default
 
 - **A charge stays with the gateway that made it.** Keep `response.Provider.Name` and `response.Provider.Version` with
   the charge's id, and read, capture, cancel and refund it through `Get(name, version)`, not through `GetDefault()`. Keep
-  the old gateway registered for as long as its charges live.
-- **Every gateway registered needs its credentials,** the default or not: an empty key stops the registration. To leave
-  one out where it has none, register it only when its key is there:
-
-  ```csharp
-  builder.Services.AddPayments(payments =>
-  {
-      payments.AddPagarme(o => o.ApiKey = builder.Configuration["Pagarme:ApiKey"]!);
-      if (builder.Configuration["Stripe:ApiKey"] is { Length: > 0 } key)
-          payments.AddStripe(o => o.ApiKey = key);
-  });
-  ```
+  the old gateway and its credentials there for as long as its charges live.
+- **The new one needs its credentials there first.** Without them it is left out, and naming it stops the start.
 - **The gateways do not all take the same methods,** nor require the same data. [What each gateway
   needs](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#what-each-gateway-needs) lists it.
 
@@ -178,8 +252,8 @@ on every provider and version, against the answers each gateway's reference show
 - **`PaymentResponse<T>`**: the result or a `PaymentError`, the provider and version that answered, and
   the gateway's raw body for auditing. A failure can still carry what the gateway returned about the object:
   a declined charge comes back with its id and status.
-- **The registration**: `AddPayments(...)` and the `PaymentBuilder` the provider packages extend, with the default
-  gateway [named in the configuration](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+- **The registration**: `AddPayments(...)` and the `PaymentBuilder` the provider packages extend, with each gateway's
+  options and the default one [in the configuration](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
 
 ## What each gateway needs
 

@@ -14,6 +14,28 @@ dotnet add package eQuantic.Payment.PagSeguro
 using eQuantic.Payment.DependencyInjection;
 using eQuantic.Payment.PagSeguro;
 
+builder.Services.AddPayments(payments => payments.AddPagSeguro());
+```
+
+Its options come from the application's configuration, in the `eQuanticPayment:PagSeguro` section:
+
+```json
+{
+  "eQuanticPayment": {
+    "PagSeguro": { "Token": "..." }
+  }
+}
+```
+
+Or from the environment, `eQuanticPayment__PagSeguro__Token` for one. The provider then answers through
+`IPaymentProvider`, from `IPaymentProviderFactory.Get("pagseguro")` or as the default, and every response names the
+version that answered. Where there is more than one gateway, `eQuanticPayment:Default` as `pagseguro`
+(`eQuanticPayment__Default=pagseguro`) makes it this one. [How the configuration
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
+The options can be written in code instead, and then the section is not read:
+
+```csharp
 services.AddPayments(payments => payments
     .AddPagSeguro(o =>
     {
@@ -21,16 +43,20 @@ services.AddPayments(payments => payments
     }, asDefault: true));
 ```
 
-The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("pagseguro")` or as
-the default, and every response names the version that answered.
+## Settings
 
-Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `pagseguro`, in
-`appsettings.json` or in the environment (`eQuanticPayment__Default=pagseguro`), makes it this one. [How the setting
-works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+| Setting | Required | What it is |
+|---|---|---|
+| `Token` | yes | the Bearer token of the PagBank account |
+| `Version` | | `orders`, the only one |
+| `BaseUrl` | | another address for the API: `https://sandbox.api.pagseguro.com/` for the sandbox |
+
+With no credentials there, the gateway is left out and the application starts without it. With part of what is required, or
+a setting that is misspelt or cannot be used, the application does not start, and the error names each setting by its path.
 
 ## Versions
 
-| Option | In the setting | What it talks to |
+| Option in code | With its name | What it talks to |
 |---|---|---|
 | `PagSeguroApiVersion.Orders` (default) | `pagseguro@orders` | orders and charges, centavos, Bearer auth |
 

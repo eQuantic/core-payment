@@ -9,6 +9,9 @@ namespace eQuantic.Payment.Tests.Fakes;
 /// <summary>A request that reached a <see cref="DocumentedGateway"/>.</summary>
 public sealed record SentRequest(string Method, string Path, string Query, string? Body)
 {
+    /// <summary>The host it was sent to, with its scheme and its port.</summary>
+    public string Host { get; init; } = string.Empty;
+
     /// <summary>The headers it was sent with, by name in any case.</summary>
     public IReadOnlyDictionary<string, string> Headers { get; init; } = new Dictionary<string, string>();
 
@@ -73,6 +76,7 @@ public sealed class DocumentedGateway : HttpMessageHandler
             uri.Query,
             request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken))
         {
+            Host = uri.GetLeftPart(UriPartial.Authority),
             Headers = request.Headers.ToDictionary(header => header.Key, header => string.Join(", ", header.Value), StringComparer.OrdinalIgnoreCase),
         };
         Sent.Add(sent);

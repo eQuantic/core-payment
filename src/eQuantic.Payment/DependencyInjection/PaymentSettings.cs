@@ -11,4 +11,7 @@ internal sealed class PaymentSettings
 
     /// <summary>Where <see cref="Default"/> is in the configuration, for the message that says it is wrong.</summary>
     public string? DefaultPath { get; set; }
+
+    /// <summary>The gateways there are, once the configuration has given the options the code left to it.</summary>
+    public PaymentGateways Gateways { get; set; } = null!;
 }

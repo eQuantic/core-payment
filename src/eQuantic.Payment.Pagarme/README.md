@@ -14,6 +14,28 @@ dotnet add package eQuantic.Payment.Pagarme
 using eQuantic.Payment.DependencyInjection;
 using eQuantic.Payment.Pagarme;
 
+builder.Services.AddPayments(payments => payments.AddPagarme());
+```
+
+Its options come from the application's configuration, in the `eQuanticPayment:Pagarme` section:
+
+```json
+{
+  "eQuanticPayment": {
+    "Pagarme": { "ApiKey": "sk_...", "Version": "v5" }
+  }
+}
+```
+
+Or from the environment, `eQuanticPayment__Pagarme__ApiKey` for one. The provider then answers through
+`IPaymentProvider`, from `IPaymentProviderFactory.Get("pagarme")` or as the default, and every response names the
+version that answered. Where there is more than one gateway, `eQuanticPayment:Default` as `pagarme`
+(`eQuanticPayment__Default=pagarme`) makes it this one. [How the configuration
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
+The options can be written in code instead, and then the section is not read:
+
+```csharp
 services.AddPayments(payments => payments
     .AddPagarme(o =>
     {
@@ -22,16 +44,29 @@ services.AddPayments(payments => payments
     }, asDefault: true));
 ```
 
-The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("pagarme")` or as
-the default, and every response names the version that answered.
+## Settings
 
-Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `pagarme`, in
-`appsettings.json` or in the environment (`eQuanticPayment__Default=pagarme`), makes it this one. [How the setting
-works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+| Setting | Required | What it is |
+|---|---|---|
+| `ApiKey` | yes | the secret key: `sk_...` for `v5`, `ak_...` for `v4` |
+| `Version` | | `v5`, the default, or `v4` |
+| `BaseUrl` | | another address for the API, for a proxy or a mock |
+
+Both versions at once are a list, each with its own key:
+
+```json
+"Pagarme": [
+  { "Version": "v4", "ApiKey": "ak_..." },
+  { "Version": "v5", "ApiKey": "sk_..." }
+]
+```
+
+With no credentials there, the gateway is left out and the application starts without it. With part of what is required, or
+a setting that is misspelt or cannot be used, the application does not start, and the error names each setting by its path.
 
 ## Versions
 
-| Option | In the setting | What it talks to |
+| Option in code | With its name | What it talks to |
 |---|---|---|
 | `PagarmeApiVersion.V5` (default) | `pagarme@v5` | Core API v5, orders and charges, Basic auth with the secret key |
 | `PagarmeApiVersion.V4` | `pagarme@v4` | the legacy API, transactions, the key in the body |

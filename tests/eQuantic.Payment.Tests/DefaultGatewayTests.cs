@@ -25,6 +25,7 @@ namespace eQuantic.Payment.Tests;
 /// Which gateway is the default, as an application finds out: a real host, with its settings file and its environment.
 /// Nothing but the configuration changes from one gateway to another.
 /// </summary>
+[Collection(Deployment.TheEnvironment)]
 public sealed class DefaultGatewayTests : IDisposable
 {
     private const string Setting = "eQuanticPayment:Default";

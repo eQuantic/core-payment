@@ -14,6 +14,28 @@ dotnet add package eQuantic.Payment.MercadoPago
 using eQuantic.Payment.DependencyInjection;
 using eQuantic.Payment.MercadoPago;
 
+builder.Services.AddPayments(payments => payments.AddMercadoPago());
+```
+
+Its options come from the application's configuration, in the `eQuanticPayment:MercadoPago` section:
+
+```json
+{
+  "eQuanticPayment": {
+    "MercadoPago": { "AccessToken": "APP_USR-...", "Version": "payments" }
+  }
+}
+```
+
+Or from the environment, `eQuanticPayment__MercadoPago__AccessToken` for one. The provider then answers through
+`IPaymentProvider`, from `IPaymentProviderFactory.Get("mercadopago")` or as the default, and every response names the
+version that answered. Where there is more than one gateway, `eQuanticPayment:Default` as `mercadopago`
+(`eQuanticPayment__Default=mercadopago`) makes it this one. [How the configuration
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
+The options can be written in code instead, and then the section is not read:
+
+```csharp
 services.AddPayments(payments => payments
     .AddMercadoPago(o =>
     {
@@ -22,16 +44,22 @@ services.AddPayments(payments => payments
     }, asDefault: true));
 ```
 
-The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("mercadopago")` or as
-the default, and every response names the version that answered.
+## Settings
 
-Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `mercadopago`, in
-`appsettings.json` or in the environment (`eQuanticPayment__Default=mercadopago`), makes it this one. [How the setting
-works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+| Setting | Required | What it is |
+|---|---|---|
+| `AccessToken` | yes | the access token: `APP_USR-...`, or `TEST-...` for tests |
+| `Version` | | `payments`, the default, or `orders` |
+| `BaseUrl` | | another address for the API, for a proxy or a mock |
+
+Both APIs at once are a list, each item with all its settings, the token included.
+
+With no credentials there, the gateway is left out and the application starts without it. With part of what is required, or
+a setting that is misspelt or cannot be used, the application does not start, and the error names each setting by its path.
 
 ## Versions
 
-| Option | In the setting | What it talks to |
+| Option in code | With its name | What it talks to |
 |---|---|---|
 | `MercadoPagoApiVersion.Payments` (default) | `mercadopago@payments` | `/v1/payments`: numeric ids, decimal amounts |
 | `MercadoPagoApiVersion.Orders` | `mercadopago@orders` | `/v1/orders`: string ids, string amounts, its own statuses |

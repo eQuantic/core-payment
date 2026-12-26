@@ -14,6 +14,32 @@ dotnet add package eQuantic.Payment.Adyen
 using eQuantic.Payment.DependencyInjection;
 using eQuantic.Payment.Adyen;
 
+builder.Services.AddPayments(payments => payments.AddAdyen());
+```
+
+Its options come from the application's configuration, in the `eQuanticPayment:Adyen` section:
+
+```json
+{
+  "eQuanticPayment": {
+    "Adyen": {
+      "ApiKey": "...",
+      "MerchantAccount": "YourCompanyECOM",
+      "BaseUrl": "https://{PREFIX}-checkout-live.adyenpayments.com/checkout/"
+    }
+  }
+}
+```
+
+Or from the environment, `eQuanticPayment__Adyen__ApiKey` for one. The provider then answers through
+`IPaymentProvider`, from `IPaymentProviderFactory.Get("adyen")` or as the default, and every response names the
+version that answered. Where there is more than one gateway, `eQuanticPayment:Default` as `adyen`
+(`eQuanticPayment__Default=adyen`) makes it this one. [How the configuration
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
+The options can be written in code instead, and then the section is not read:
+
+```csharp
 services.AddPayments(payments => payments
     .AddAdyen(o =>
     {
@@ -22,16 +48,23 @@ services.AddPayments(payments => payments
     }, asDefault: true));
 ```
 
-The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("adyen")` or as
-the default, and every response names the version that answered.
+## Settings
 
-Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `adyen`, in
-`appsettings.json` or in the environment (`eQuanticPayment__Default=adyen`), makes it this one. [How the setting
-works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+| Setting | Required | What it is |
+|---|---|---|
+| `ApiKey` | yes | the API key, one for each environment of Adyen's |
+| `MerchantAccount` | yes | the merchant account the payments go to |
+| `Version` | | `v71`, the only one |
+| `BaseUrl` | | the address of the environment, with the live one's prefix; Adyen's test environment by default |
+
+`MerchantAccount` is no credential: given alone, in the settings of every environment, it asks for no key.
+
+With no credentials there, the gateway is left out and the application starts without it. With part of what is required, or
+a setting that is misspelt or cannot be used, the application does not start, and the error names each setting by its path.
 
 ## Versions
 
-| Option | In the setting | What it talks to |
+| Option in code | With its name | What it talks to |
 |---|---|---|
 | `AdyenApiVersion.V71` (default) | `adyen@v71` | Checkout API `/v71`, minor units, `X-API-Key` and the merchant account |
 

@@ -17,6 +17,9 @@ public interface IPaymentProviderFactory
     /// <summary>Returns the provider registered under <paramref name="providerName"/> pinned to <paramref name="version"/>.</summary>
     IPaymentProvider Get(string providerName, string version);
 
-    /// <summary>All registered provider/version pairs.</summary>
+    /// <summary>
+    /// Every provider/version pair there is: the ones registered with their options in code and, of the ones registered
+    /// with none, those the configuration has credentials for.
+    /// </summary>
     IReadOnlyCollection<ProviderInfo> GetRegistered();
 }
