@@ -50,7 +50,7 @@ public partial class GatewaySettingsInTheDocsTests
     [MemberData(nameof(Readmes))]
     public void Every_example_has_all_its_gateways_need_and_nothing_they_do_not_take(string readme)
     {
-        var text = File.ReadAllText(Path.Combine(WorkflowSectionTests.RepositoryRoot(), readme));
+        var text = Text(readme);
         var examples = Json().Matches(text).Select(match => match.Groups[1].Value)
             // A part of the file, as the lists are shown, or all of it.
             .Select(json => json.StartsWith('{') ? json : $$"""{ "eQuanticPayment": { {{json}} } }""")
@@ -109,8 +109,11 @@ public partial class GatewaySettingsInTheDocsTests
         }
     }
 
-    private static string Readme(string package)
-        => File.ReadAllText(Path.Combine(WorkflowSectionTests.RepositoryRoot(), "src", package, "README.md"));
+    private static string Readme(string package) => Text($"src/{package}/README.md");
+
+    // Git may check the file out with Windows' line endings.
+    private static string Text(string path)
+        => File.ReadAllText(Path.Combine(WorkflowSectionTests.RepositoryRoot(), path)).ReplaceLineEndings("\n");
 
     [GeneratedRegex(@"^\| `([A-Za-z0-9:]+)` \|")]
     private static partial Regex Row();

@@ -138,7 +138,7 @@ internal sealed class PaymentGateways
     private IReadOnlyList<IConfigurationSection> Versions(ConfiguredProvider gateway, IConfigurationSection section)
     {
         var settings = section.GetChildren().Where(ProviderSettings.IsGiven).ToArray();
-        var items = settings.Where(setting => setting.Key.All(char.IsAsciiDigit)).ToArray();
+        var items = settings.Where(setting => setting.Key.Length > 0 && setting.Key.All(char.IsAsciiDigit)).ToArray();
         if (items.Length == 0 || !string.IsNullOrWhiteSpace(section.Value))
         {
             return [section];

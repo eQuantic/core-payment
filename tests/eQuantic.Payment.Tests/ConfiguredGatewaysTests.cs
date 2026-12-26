@@ -473,6 +473,16 @@ public sealed class ConfiguredGatewaysTests : IDisposable
         Assert.Contains(says, await RefusedAsync(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("""{ "": "a" }""")]
+    [InlineData("""{ "ApiKey": "a", "": "b" }""")]
+    public async Task A_setting_with_no_name_is_not_an_item_of_a_list(string stripe)
+    {
+        _deployment.Settings(ConfiguredGateways.File("Stripe", JsonNode.Parse(stripe)!));
+
+        Assert.Contains("'eQuanticPayment:Stripe:' is not a setting of 'eQuanticPayment:Stripe', which takes ApiKey,", await RefusedAsync(), StringComparison.Ordinal);
+    }
+
     // ---- The options written in code
 
     [Fact]
