@@ -23,7 +23,10 @@ internal static class PagarmeV5Retry
 
     /// <summary>The failure a create is answered with because of its key, or null when there is none.</summary>
     public static PaymentResponse<Charge>? RefusalOfCreate(ProviderInfo info, string? idempotencyKey, V5OrderRequest asked, ApiResult<V5OrderResponse> result)
-        => Refusal<Charge, V5OrderResponse>(info, idempotencyKey, result, made => IsAnotherOrder(asked, made) ? "charge" : null);
+        => Refusal<Charge, V5OrderResponse>(info, idempotencyKey, result, made =>
+            IsCharge(made) ? "request"
+            : IsAnotherOrder(asked, made) ? "charge"
+            : null);
 
     /// <summary>The failure a capture is answered with because of its key, or null when there is none.</summary>
     public static PaymentResponse<Charge>? RefusalOfCapture(ProviderInfo info, string? idempotencyKey, string chargeId, Money? amount, ApiResult<V5ChargeResponse> result)
@@ -35,12 +38,12 @@ internal static class PagarmeV5Retry
     /// <summary>The failure a cancel is answered with because of its key, or null when there is none.</summary>
     public static PaymentResponse<Charge>? RefusalOfCancel(ProviderInfo info, string? idempotencyKey, string chargeId, ApiResult<V5ChargeResponse> result)
         => Refusal<Charge, V5ChargeResponse>(info, idempotencyKey, result, made =>
-            IsAnotherCharge(chargeId, made) || (IsFinished(made) && IsLess(made.CanceledAmount, Whole(made))) ? "request" : null);
+            IsAnotherCharge(chargeId, made) || IsCapture(made) || (IsFinished(made) && IsLess(made.CanceledAmount, Whole(made))) ? "request" : null);
 
     /// <summary>The failure a refund is answered with because of its key, or null when there is none.</summary>
     public static PaymentResponse<Refund>? RefusalOfRefund(ProviderInfo info, string? idempotencyKey, string chargeId, Money? amount, ApiResult<V5ChargeResponse> result)
         => Refusal<Refund, V5ChargeResponse>(info, idempotencyKey, result, made =>
-            IsAnotherCharge(chargeId, made) ? "request"
+            IsAnotherCharge(chargeId, made) || IsCapture(made) ? "request"
 
             // Until a refund is finished, what was canceled may be only what earlier ones canceled.
             : IsFinished(made) && IsLess(made.CanceledAmount, amount?.AmountInCents ?? Whole(made)) ? "refund"
@@ -64,6 +67,9 @@ internal static class PagarmeV5Retry
             : null;
     }
 
+    /// <summary>Whether what should be an order is a charge, which a capture, a cancel or a refund under the same key answered.</summary>
+    private static bool IsCharge(V5OrderResponse made) => made.Id?.StartsWith("ch_", StringComparison.Ordinal) == true;
+
     /// <summary>A closed order cannot change after its creation, so what it says is what the first request asked.</summary>
     private static bool IsAnotherOrder(V5OrderRequest asked, V5OrderResponse made)
     {
@@ -81,6 +87,16 @@ internal static class PagarmeV5Retry
 
     /// <summary>An order, which a create under the same key made, has an id of its own too.</summary>
     private static bool IsAnotherCharge(string chargeId, V5ChargeResponse made) => AreOther(made.Id, chargeId);
+
+    /// <summary>
+    /// Whether what should be a cancel or a refund is the capture that the same key made: the charge's last transaction
+    /// captured it, and nothing in the charge says that money went back or is going back. The other way around is no
+    /// difference, since a charge that a key captured can be given back before its capture is retried.
+    /// </summary>
+    private static bool IsCapture(V5ChargeResponse made)
+        => made.CanceledAmount is null or 0
+            && made.LastTransaction?.Status?.ToLowerInvariant() is "captured" or "partial_capture"
+            && PagarmeStatusMapper.RefundFromV5(made.Status, made.LastTransaction?.Status) == PaymentStatus.Unknown;
 
     private static bool IsFinished(V5ChargeResponse made)
         => PagarmeStatusMapper.RefundFromV5(made.Status, made.LastTransaction?.Status) == PaymentStatus.Refunded;

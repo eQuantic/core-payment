@@ -227,6 +227,54 @@ public class PagarmeV5RetryTests() : GatewayTest("pagarme@v5")
         }
     }
 
+    /// <summary>Pagar.me says one key can go to several endpoints, and not that each of them keeps its own.</summary>
+    [Theory]
+    [InlineData("captured", 15000L, null)]
+    [InlineData("captured", 15000L, 0L)]
+    [InlineData("partial_capture", 3000L, null)]
+    public async Task A_capture_answered_to_a_refund_or_a_cancel_is_a_key_used_elsewhere(string transaction, long paid, long? canceled)
+    {
+        Gateway.On("DELETE", Charge, Captured.With("last_transaction.status", transaction).With("paid_amount", paid).With("canceled_amount", canceled));
+
+        AssertRefused(await Provider.Refunds.CreateAsync(new RefundRequest { ChargeId = Id, Amount = Money.Brl(5), IdempotencyKey = Key }), Reused, "request");
+        AssertRefused(await Provider.Refunds.CreateAsync(new RefundRequest { ChargeId = Id, IdempotencyKey = Key }), Reused, "request");
+        AssertRefused(await Provider.Charges.CancelAsync(new CancelRequest { ChargeId = Id, IdempotencyKey = Key }), Reused, "request");
+    }
+
+    /// <summary>The charge says that money is going back, or some already has, whatever its last transaction is.</summary>
+    [Theory]
+    [InlineData("processing", null)]
+    [InlineData("canceled", null)]
+    [InlineData("paid", 500L)]
+    public async Task A_refund_that_only_the_charge_shows_is_never_taken_for_a_capture(string charge, long? canceled)
+    {
+        Gateway.On("DELETE", Charge, Captured.With("status", charge).With("canceled_amount", canceled));
+
+        var response = await Provider.Refunds.CreateAsync(new RefundRequest { ChargeId = Id, Amount = Money.Brl(5), IdempotencyKey = Key });
+
+        Assert.True(response.Success, response.Error?.Message);
+    }
+
+    /// <summary>The key may have captured it, and another call given it back since. The charge says that it is canceled.</summary>
+    [Fact]
+    public async Task A_capture_given_back_since_is_never_taken_for_another()
+    {
+        Gateway.On("POST", $"{Charge}/capture", Canceled.With("paid_amount", 15000));
+
+        var response = await Provider.Charges.CaptureAsync(new CaptureRequest { ChargeId = Id, IdempotencyKey = Key });
+
+        Assert.True(response.Success, response.Error?.Message);
+        Assert.Equal(PaymentStatus.Refunded, response.Data!.Status);
+    }
+
+    [Fact]
+    public async Task A_charge_answered_to_a_create_is_a_key_used_elsewhere()
+    {
+        Gateway.On("POST", Orders, Captured.With("code", "order-9").With("customer.email", "buyer@example.com"));
+
+        AssertRefused(await Provider.Charges.CreateAsync(Pix(Key)), Reused, "request");
+    }
+
     [Fact]
     public async Task A_larger_refund_under_the_same_key_is_refused()
     {
