@@ -26,14 +26,18 @@ services.AddPayments(payments => payments
 The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("stripe")` or as
 the default, and every response names the version that answered.
 
+Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `stripe`, in
+`appsettings.json` or in the environment (`eQuanticPayment__Default=stripe`), makes it this one. [How the setting
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
 ## Versions
 
-| Option | What it talks to |
-|---|---|
-| `StripeApiVersion.V2024_06_20` | the `Stripe-Version` header `2024-06-20` |
-| `StripeApiVersion.V2025_04_30_Basil` (default) | the `Stripe-Version` header `2025-04-30.basil` |
-| `StripeApiVersion.V2026_09_30_Endive` | the `Stripe-Version` header `2026-09-30.endive` |
-| `StripeApiVersion.V2026_12_16_Endive` | the `Stripe-Version` header `2026-12-16.endive` |
+| Option | In the setting | What it talks to |
+|---|---|---|
+| `StripeApiVersion.V2024_06_20` | `stripe@2024-06-20` | the `Stripe-Version` header `2024-06-20` |
+| `StripeApiVersion.V2025_04_30_Basil` (default) | `stripe@2025-04-30.basil` | the `Stripe-Version` header `2025-04-30.basil` |
+| `StripeApiVersion.V2026_09_30_Endive` | `stripe@2026-09-30.endive` | the `Stripe-Version` header `2026-09-30.endive` |
+| `StripeApiVersion.V2026_12_16_Endive` | `stripe@2026-12-16.endive` | the `Stripe-Version` header `2026-12-16.endive` |
 
 At Endive, a PaymentIntent or a SetupIntent no longer takes `payment_method_types` (Stripe answers 400,
 `payment_method_types_no_longer_supported`), so the provider names the one type each request is for in

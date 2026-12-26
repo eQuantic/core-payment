@@ -20,6 +20,118 @@ services.AddPayments(payments => payments
     .AddStripe(o => o.ApiKey = configuration["Stripe:ApiKey"]!, asDefault: true));
 ```
 
+## Choose the gateway by configuration
+
+Register every gateway the application may use, once. The credentials are yours to keep where you keep them:
+
+```csharp
+builder.Services.AddPayments(payments => payments
+    .AddPagarme(o => o.ApiKey = builder.Configuration["Pagarme:ApiKey"]!, asDefault: true)
+    .AddStripe(o => o.ApiKey = builder.Configuration["Stripe:ApiKey"]!));
+```
+
+Then name the default one in the `eQuanticPayment` section of the configuration. The package finds that section by
+itself, and nothing in the code changes, neither the registration nor what calls `GetDefault()`:
+
+```json
+{
+  "eQuanticPayment": {
+    "Default": "stripe"
+  }
+}
+```
+
+To move to the other gateway, change the setting and restart. It can come from anywhere .NET reads its configuration,
+with the usual precedence: `appsettings.json`, `appsettings.Production.json`, a secret store, the command line
+(`--eQuanticPayment:Default=pagarme`) or the environment, where two underscores stand for the colon:
+
+```bash
+eQuanticPayment__Default=pagarme
+```
+
+### What decides
+
+1. `eQuanticPayment:Default`, when it is there and not blank.
+2. The gateway registered with `asDefault: true`. When several are, the last of them.
+3. The first gateway registered.
+
+The setting is read once, when the application starts. `Get("stripe")` and `Get("stripe", "2026-12-16.endive")` give the
+gateway they name whatever the default is, and `GetDefault().Info.Key` says which one is in effect.
+
+### The names
+
+The setting takes a gateway's name, or its name and version as `name@version`, the form `response.Provider.Key` has in
+every answer. Upper and lower case are the same.
+
+| Gateway | Name | With its version |
+|---|---|---|
+| Pagar.me | `pagarme` | `pagarme@v5`, `pagarme@v4` |
+| Stripe | `stripe` | `stripe@2024-06-20`, `stripe@2025-04-30.basil`, `stripe@2026-09-30.endive`, `stripe@2026-12-16.endive` |
+| Mercado Pago | `mercadopago` | `mercadopago@payments`, `mercadopago@orders` |
+| PagSeguro / PagBank | `pagseguro` | `pagseguro@orders` |
+| Cielo | `cielo` | `cielo@3.0` |
+| Adyen | `adyen` | `adyen@v71` |
+| Asaas | `asaas` | `asaas@v3` |
+| Efí | `efi` | `efi@pix`, `efi@cobrancas` |
+
+The setting chooses among what the code registers. To move between two versions of a gateway, register it at both:
+
+```csharp
+builder.Services.AddPayments(payments => payments
+    .AddStripe(o => { o.ApiKey = key; o.Version = StripeApiVersion.V2025_04_30_Basil; })
+    .AddStripe(o => { o.ApiKey = key; o.Version = StripeApiVersion.V2026_12_16_Endive; }));
+```
+
+`stripe@2025-04-30.basil` and `stripe@2026-12-16.endive` then name each one, and `stripe` alone is the version
+registered last.
+
+### When the setting is wrong
+
+A gateway or a version that is not registered stops the application as it starts, with an `OptionsValidationException`.
+No other gateway ever answers in its place:
+
+```text
+The default payment gateway that 'eQuanticPayment:Default' names is not registered. Registered: pagarme@v5,
+stripe@2025-04-30.basil. Set it to one of them, as 'name' or 'name@version', or remove it to keep the default the code
+registers.
+```
+
+The message never repeats the setting's value, in case a key was pasted there. A section or a setting whose own name is
+misspelt is one that is not there, so the code decides: check `GetDefault().Info.Key` when a change seems to do nothing.
+
+### Another section, or no host
+
+Give the registration a section to have it read instead of `eQuanticPayment`, when your settings live under another name:
+
+```csharp
+builder.Services.AddPayments(builder.Configuration.GetSection("Checkout:Gateways"), payments => payments
+    .AddPagarme(o => o.ApiKey = builder.Configuration["Pagarme:ApiKey"]!)
+    .AddStripe(o => o.ApiKey = builder.Configuration["Stripe:ApiKey"]!));
+```
+
+The package finds `eQuanticPayment` through the `IConfiguration` in the container, which every .NET host puts there. A
+program that builds its own `ServiceCollection` gives the section this way, or adds its `IConfiguration` to the services.
+With no host to start, a wrong setting is reported when `IPaymentProviderFactory` is first resolved.
+
+### Before you move the default
+
+- **A charge stays with the gateway that made it.** Keep `response.Provider.Name` and `response.Provider.Version` with
+  the charge's id, and read, capture, cancel and refund it through `Get(name, version)`, not through `GetDefault()`. Keep
+  the old gateway registered for as long as its charges live.
+- **Every gateway registered needs its credentials,** the default or not: an empty key stops the registration. To leave
+  one out where it has none, register it only when its key is there:
+
+  ```csharp
+  builder.Services.AddPayments(payments =>
+  {
+      payments.AddPagarme(o => o.ApiKey = builder.Configuration["Pagarme:ApiKey"]!);
+      if (builder.Configuration["Stripe:ApiKey"] is { Length: > 0 } key)
+          payments.AddStripe(o => o.ApiKey = key);
+  });
+  ```
+- **The gateways do not all take the same methods,** nor require the same data. [What each gateway
+  needs](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#what-each-gateway-needs) lists it.
+
 ## Charge
 
 ```csharp
@@ -42,8 +154,8 @@ if (response.Success)
 }
 ```
 
-Which gateway answers is configuration: the code above, and the reads, captures, cancels and refunds that
-follow, are the same on every one that takes the payment method. A suite in the repository runs that same code
+Which gateway answers is [configuration](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration): the code above, and the reads,
+captures, cancels and refunds that follow, are the same on every one that takes the payment method. A suite in the repository runs that same code
 on every provider and version, against the answers each gateway's reference shows.
 
 ## What is in it
@@ -66,7 +178,8 @@ on every provider and version, against the answers each gateway's reference show
 - **`PaymentResponse<T>`**: the result or a `PaymentError`, the provider and version that answered, and
   the gateway's raw body for auditing. A failure can still carry what the gateway returned about the object:
   a declined charge comes back with its id and status.
-- **The registration**: `AddPayments(...)` and the `PaymentBuilder` the provider packages extend.
+- **The registration**: `AddPayments(...)` and the `PaymentBuilder` the provider packages extend, with the default
+  gateway [named in the configuration](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
 
 ## What each gateway needs
 

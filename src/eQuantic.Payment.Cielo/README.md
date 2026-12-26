@@ -26,11 +26,15 @@ services.AddPayments(payments => payments
 The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("cielo")` or as
 the default, and every response names the version that answered.
 
+Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `cielo`, in
+`appsettings.json` or in the environment (`eQuanticPayment__Default=cielo`), makes it this one. [How the setting
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
 ## Versions
 
-| Option | What it talks to |
-|---|---|
-| `CieloApiVersion.V3` (default) | E-commerce API 3.0: PascalCase JSON, centavos, a transactional host for writes and a query host for reads |
+| Option | In the setting | What it talks to |
+|---|---|---|
+| `CieloApiVersion.V3` (default) | `cielo@3.0` | E-commerce API 3.0: PascalCase JSON, centavos, a transactional host for writes and a query host for reads |
 
 ## Good to know
 
