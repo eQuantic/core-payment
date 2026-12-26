@@ -154,19 +154,23 @@ raw body kept for auditing has it redacted. Hand it to the customer's page, and 
 What moves money (create, capture, cancel and refund) takes an `IdempotencyKey`, so a retry after a timeout
 is answered with the first result instead of charging twice. Use one key per operation, derived from your own
 id for the attempt and the operation (`attempt-42:create`, `attempt-42:refund`), and reuse it only to retry
-that same request: a gateway refuses a key reused with other parameters, with its own code or, on Efí's Pix API,
-with `idempotency_key_reused` (`ReusedIdempotencyKey.Code`). Set `AttemptedAt` with the key, to
+that same request: a gateway refuses a key reused with other parameters, with its own code or, on Efí's Pix API
+and on Pagar.me v5, with `idempotency_key_reused` (`ReusedIdempotencyKey.Code`). Set `AttemptedAt` with the key, to
 the moment of the first try, and send it again with every retry, so what counts from the moment of the request
 (a Pix expiry, a boleto's days) comes out the same; left out, each call counts from its own moment. Keep the
 key to 64 characters, Adyen's limit. The table below says what each gateway gets. A customer's creation takes
 a key too (`CustomerRequest.IdempotencyKey`): Stripe sends it, and the other gateways ignore it.
+
+A retry sent while the first request is still running fails with `idempotency_key_in_use` (`IdempotencyKeyInUse.Code`)
+on Stripe and on Pagar.me v5. What became of the first is not known yet, so retry with the same key, never with a new
+one.
 
 ## Providers
 
 | Package | Gateway | Idempotency key |
 |---|---|---|
 | `eQuantic.Payment.Stripe` | Stripe | `Idempotency-Key`, the caller's; none without one |
-| `eQuantic.Payment.Pagarme` | Pagar.me | none sent |
+| `eQuantic.Payment.Pagarme` | Pagar.me | v5: `Idempotency-Key`, the caller's; none without one. v4: none sent |
 | `eQuantic.Payment.MercadoPago` | Mercado Pago | `X-Idempotency-Key`, the caller's; without one, a fresh key, except on a Payments API capture or cancel, which carries none |
 | `eQuantic.Payment.PagSeguro` | PagSeguro / PagBank | `x-idempotency-key`, the caller's or a fresh one |
 | `eQuantic.Payment.Cielo` | Cielo | none sent |

@@ -9,6 +9,9 @@ namespace eQuantic.Payment.Tests.Fakes;
 /// <summary>A request that reached a <see cref="DocumentedGateway"/>.</summary>
 public sealed record SentRequest(string Method, string Path, string Query, string? Body)
 {
+    /// <summary>The headers it was sent with, by name in any case.</summary>
+    public IReadOnlyDictionary<string, string> Headers { get; init; } = new Dictionary<string, string>();
+
     /// <summary>
     /// What the body carries at <paramref name="path"/>, such as <c>charges[0].amount.value</c>: a text as it is, anything
     /// else as its JSON, and null when it is not there.
@@ -68,7 +71,10 @@ public sealed class DocumentedGateway : HttpMessageHandler
             request.Method.Method,
             uri.AbsolutePath,
             uri.Query,
-            request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken));
+            request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken))
+        {
+            Headers = request.Headers.ToDictionary(header => header.Key, header => string.Join(", ", header.Value), StringComparer.OrdinalIgnoreCase),
+        };
         Sent.Add(sent);
 
         var answers = _endpoints.FirstOrDefault(endpoint => endpoint.Method == sent.Method && Matches(endpoint.Path, sent.Path)).Answers

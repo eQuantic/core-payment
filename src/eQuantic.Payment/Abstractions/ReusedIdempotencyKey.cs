@@ -4,8 +4,9 @@ namespace eQuantic.Payment.Abstractions;
 
 /// <summary>
 /// The answer a provider gives to an <c>IdempotencyKey</c> that already made something else, on a gateway that refuses
-/// the repeated id without saying what differs: a failed <see cref="PaymentResponse{T}"/> with <see cref="Code"/>, and
-/// nothing charged or refunded. A gateway that compares the requests itself refuses with its own code.
+/// the repeated id without saying what differs, or answers it with what it first made: a failed
+/// <see cref="PaymentResponse{T}"/> with <see cref="Code"/>, and nothing charged or refunded. A gateway that compares the
+/// requests itself refuses with its own code.
 /// </summary>
 public static class ReusedIdempotencyKey
 {

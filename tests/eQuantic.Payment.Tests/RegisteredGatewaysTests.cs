@@ -2,6 +2,8 @@ using System.Net;
 using eQuantic.Payment.Abstractions;
 using eQuantic.Payment.Cielo;
 using eQuantic.Payment.DependencyInjection;
+using eQuantic.Payment.Models.Requests;
+using eQuantic.Payment.Pagarme;
 using eQuantic.Payment.Stripe;
 using eQuantic.Payment.Tests.Contract;
 using eQuantic.Payment.Tests.Fakes;
@@ -53,5 +55,23 @@ public class RegisteredGatewaysTests
         await provider.GetRequiredService<IPaymentProviderFactory>().Get("cielo").Charges.CreateAsync(TestCharge.Of(Models.PaymentMethodType.Boleto));
 
         Assert.Contains("\"Provider\":\"Bradesco2\"", handler.LastRequestBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Pagarme_as_it_is_registered_sends_the_key_of_each_request()
+    {
+        var handler = new StubHttpMessageHandler();
+        var services = new ServiceCollection();
+        services.AddPayments(payments => payments.AddPagarme(options => options.ApiKey = "sk_test_a"));
+        services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => handler));
+        await using var provider = services.BuildServiceProvider();
+        var pagarme = provider.GetRequiredService<IPaymentProviderFactory>().Get("pagarme");
+
+        await pagarme.Charges.CreateAsync(TestCharge.Of(Models.PaymentMethodType.Pix));
+        await pagarme.Refunds.CreateAsync(new RefundRequest { ChargeId = "ch_1", IdempotencyKey = "attempt-9:refund" });
+        await pagarme.Refunds.CreateAsync(new RefundRequest { ChargeId = "ch_1" });
+
+        Assert.Equal(["https://api.pagar.me/core/v5/orders", "https://api.pagar.me/core/v5/charges/ch_1", "https://api.pagar.me/core/v5/charges/ch_1"], handler.RequestPaths);
+        Assert.Equal(["attempt-9:create", "attempt-9:refund", null], Enumerable.Range(0, 3).Select(i => handler.Header(i, "Idempotency-Key")));
     }
 }

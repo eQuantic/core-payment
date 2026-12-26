@@ -41,4 +41,24 @@ the default, and every response names the version that answered.
 - The requests and answers are checked against Pagar.me's documentation, not against its sandbox.
 - MB WAY and Multibanco, which Pagar.me does not take here, are refused with `payment_method_type_unsupported` before anything is sent: they go through `eQuantic.Payment.Stripe`.
 
+## Retries
+
+On v5, a create, a capture, a cancel and a refund carry the request's `IdempotencyKey` in the `Idempotency-Key` header,
+as you gave it. Without a key, or with a blank one, none is sent and each call acts anew.
+
+What [Pagar.me documents](https://docs.pagar.me/docs/o-que-%C3%A9) about a key, and what this package does with it:
+
+- **It is kept for 24 hours**, 5 minutes in sandbox. After that the same key makes a new order.
+- **A retried charge is answered with the first one.** A payment that was declined keeps its key too, so a retry answers the same refusal: to try again, send a new key. A request refused with 400, or any 500, keeps none.
+- **A key reused for something else is answered by Pagar.me with the first order, and no error.** The answer is compared with the request, and refused with `idempotency_key_reused` when it has another amount, payment method, `ReferenceId`, `CustomerId` or customer's e-mail. Nothing else is compared, so give each charge a `ReferenceId`. A capture, a cancel or a refund is refused when the answer is about another charge, or shows less captured or refunded than was asked.
+- **A retry sent while the first request is still running gets 409**, which reads as a failure with the code `idempotency_key_in_use`. Retry in a moment with the same key, never with a new one.
+
+What is not proven: Pagar.me's page speaks of creating orders, and says a key can be used on other endpoints, but its
+references of the capture and of the cancel, which is also the refund, do not list the header. It is sent there all the
+same. A charge is captured, canceled or refunded whole only once in any case; **a partial refund is what could be paid
+twice**, so after a lost answer read the charge at Pagar.me before retrying one. A key reused for a smaller refund of the
+same charge is not noticed.
+
+v4 sends no key: a charge or a partial refund retried there can be made twice.
+
 Source and the other providers: [https://github.com/eQuantic/core-payment](https://github.com/eQuantic/core-payment).
