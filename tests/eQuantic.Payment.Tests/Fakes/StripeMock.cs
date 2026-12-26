@@ -49,8 +49,8 @@ public sealed class StripeMock : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _containers[StripeApiVersion.V2026_09_30_Endive] = Container(StripeApiVersion.V2026_09_30_Endive).Build();
-        _containers[StripeApiVersion.V2026_12_16_Endive] = Container(StripeApiVersion.V2026_12_16_Endive, "-spec", SchemaPath)
+        _containers[StripeApiVersion.V2026_09_30_Endive] = Container("2026-09-30.endive").Build();
+        _containers[StripeApiVersion.V2026_12_16_Endive] = Container("2026-12-16.endive", "-spec", SchemaPath)
             .WithResourceMapping(await DecemberSchemaAsync(), SchemaPath)
             .Build();
 
@@ -59,14 +59,20 @@ public sealed class StripeMock : IAsyncLifetime
 
     public Task DisposeAsync() => Task.WhenAll(_containers.Values.Select(container => container.DisposeAsync().AsTask()));
 
-    private static ContainerBuilder Container(StripeApiVersion version, params string[] arguments) => new ContainerBuilder(Image)
+    /// <summary>
+    /// A stripe-mock ready once it answers under <paramref name="header"/>, its schema's own version and not the one the
+    /// provider pins, which is what the tests check. One that never does is an error, not an endless wait.
+    /// </summary>
+    private static ContainerBuilder Container(string header, params string[] arguments) => new ContainerBuilder(Image)
         .WithCommand([.. arguments, "-strict-version-check"])
         .WithPortBinding(Port, assignRandomHostPort: true)
-        .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request
-            .ForPort(Port)
-            .ForPath("/v1/customers")
-            .WithHeader("Stripe-Version", StripeDefaults.StripeVersionHeader(version))
-            .WithHeader("Authorization", $"Bearer {ApiKey}")));
+        .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(
+            request => request
+                .ForPort(Port)
+                .ForPath("/v1/customers")
+                .WithHeader("Stripe-Version", header)
+                .WithHeader("Authorization", $"Bearer {ApiKey}"),
+            wait => wait.WithTimeout(TimeSpan.FromMinutes(1))));
 
     /// <summary>December's schema as Stripe published it, then as stripe-mock can read it.</summary>
     private static async Task<byte[]> DecemberSchemaAsync()
