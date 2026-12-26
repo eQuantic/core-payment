@@ -42,6 +42,13 @@ works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/R
 ## Good to know
 
 - `Sandbox = true` points either API at Efí's homologation hosts.
+- On the Pix API, a charge's `txid` and a refund's id come from the request's `IdempotencyKey`, and Efí takes each id once. A retry under the same key is answered with the charge or the refund the first try made, in its current status, and makes no other. Without a key, each call has a random id and makes a new one.
+- A key reused with other parameters is refused with `idempotency_key_reused`: another amount, expiry, payer or description for a charge, another amount for a refund. Efí never receives `ReferenceId` or `Metadata`, so those are not compared.
+- A refund's id is unique per payment, so a key that refunded one charge and is sent to refund another can make a second refund. Use one key per operation.
+- When Efí says an id is used and does not find it, the failure carries Efí's own code (`txid_duplicado`, `devolucao_id_duplicado`): the first try may not be readable yet. Retry with the same key, never with a new one.
+- A key keeps its first answer for good, even a charge that expired or a refund the bank refused (`Failed`). To try again, send a new key.
+- A retry reads what the first try made, so the application at Efí needs the scopes `cob.read` and `pix.read` beside `cob.write` and `pix.write`. A retried charge has its copy-and-paste code, and its QR code image only when Efí's read names the charge's location.
+- The Cobranças API sends no key: a boleto, a card charge or a card refund retried there is made again.
 - A card refund goes through the card's own endpoint, whole or in part, and reads `Processing`: Efí confirms it later.
 - A cancel Efí took reads `Canceled`, even if the charge cannot be read back at once.
 - Credentials Efí refuses come back as a failed response with HTTP status 401. Only `EfiTokenProvider`, called directly, throws for them.

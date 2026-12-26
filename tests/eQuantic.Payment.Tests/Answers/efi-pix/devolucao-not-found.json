@@ -1,0 +1,9 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-pix/gestao-de-pix",
+  "status": 400,
+  "call": "refund",
+  "body": {
+    "nome": "devolucao_nao_encontrada",
+    "mensagem": "Nenhuma devolução encontrada para o identificador informado"
+  }
+}

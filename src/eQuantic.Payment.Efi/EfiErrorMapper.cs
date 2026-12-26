@@ -5,9 +5,10 @@ using eQuantic.Payment.Models;
 namespace eQuantic.Payment.Efi;
 
 /// <summary>
-/// Normalizes a failed Efí HTTP result into a <see cref="PaymentError"/>. Handles both wire shapes defensively:
-/// the Pix API's RFC 7807 <c>{ type, title, status, detail, violacoes }</c> and the Cobranças API's
-/// <c>{ code, error, error_description }</c> (where <c>error_description</c> may be a string or an object).
+/// Normalizes a failed Efí HTTP result into a <see cref="PaymentError"/>. Handles every wire shape defensively:
+/// the Pix API's own <c>{ nome, mensagem }</c> and its RFC 7807 <c>{ type, title, status, detail, violacoes }</c>, and
+/// the Cobranças API's <c>{ code, error, error_description }</c> (where <c>error_description</c> may be a string or an
+/// object).
 /// </summary>
 internal static class EfiErrorMapper
 {
@@ -22,6 +23,17 @@ internal static class EfiErrorMapper
             {
                 using var doc = JsonDocument.Parse(result.RawBody!);
                 var root = doc.RootElement;
+
+                // Pix (Efí's own)
+                if (root.TryGetProperty("nome", out var nome) && nome.ValueKind == JsonValueKind.String)
+                {
+                    code = nome.GetString();
+                }
+
+                if (root.TryGetProperty("mensagem", out var mensagem) && mensagem.ValueKind == JsonValueKind.String)
+                {
+                    message = mensagem.GetString();
+                }
 
                 // Pix (RFC 7807)
                 if (root.TryGetProperty("title", out var title) && title.ValueKind == JsonValueKind.String)
