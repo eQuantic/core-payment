@@ -78,7 +78,7 @@ src/
 │   │                                 #   PaymentMethodSetup, SavedPaymentMethod
 │   ├── Http/                         # PaymentHttpClientBase, ApiResult<T>
 │   └── DependencyInjection/          # AddPayments(...), PaymentBuilder, PaymentRegistry, factory,
-│                                     #   the eQuanticPayment settings
+│                                     #   the eQuanticPayment settings and each gateway's (ProviderSettings)
 │
 ├── eQuantic.Payment.Pagarme/         # Pagar.me client
 │   ├── V4/                           # Legacy API (transactions) — https://api.pagar.me/1
@@ -158,73 +158,63 @@ Only two things stay outside `IMapper`, because they are not object-to-object ma
 
 ## Installation & configuration (DI)
 
+The code says which gateways the application knows:
+
 ```csharp
 using eQuantic.Payment.DependencyInjection;
 using eQuantic.Payment.Pagarme;
-using eQuantic.Payment.Stripe;
+using eQuantic.Payment.Stripe;                 // and so on, a package each
 
-services.AddPayments(payments => payments
-    .AddPagarme(o =>
-    {
-        o.ApiKey  = builder.Configuration["Pagarme:ApiKey"]!;
-        o.Version = PagarmeApiVersion.V5;      // or V4
-    }, asDefault: true)
-    .AddStripe(o =>
-    {
-        o.ApiKey  = builder.Configuration["Stripe:ApiKey"]!;
-        o.Version = StripeApiVersion.V2025_04_30_Basil;
-    })
-    .AddMercadoPago(o =>
-    {
-        o.AccessToken = builder.Configuration["MercadoPago:AccessToken"]!;
-        o.Version     = MercadoPagoApiVersion.Payments;   // or Orders
-    })
-    .AddPagSeguro(o => { o.Token = builder.Configuration["PagSeguro:Token"]!; })
-    .AddCielo(o =>
-    {
-        o.MerchantId  = builder.Configuration["Cielo:MerchantId"]!;
-        o.MerchantKey = builder.Configuration["Cielo:MerchantKey"]!;
-        o.BoletoProvider = builder.Configuration["Cielo:BoletoProvider"];   // only to issue boletos
-    })
-    .AddAdyen(o =>
-    {
-        o.ApiKey          = builder.Configuration["Adyen:ApiKey"]!;
-        o.MerchantAccount = builder.Configuration["Adyen:MerchantAccount"]!;
-    })
-    .AddAsaas(o => { o.ApiKey = builder.Configuration["Asaas:ApiKey"]!; })
-    .AddEfi(o =>
-    {
-        o.ClientId     = builder.Configuration["Efi:ClientId"]!;
-        o.ClientSecret = builder.Configuration["Efi:ClientSecret"]!;
-        o.Version      = EfiApiVersion.Cobrancas;         // or Pix (requires o.Certificate + o.PixKey)
-    }));
+builder.Services.AddPayments(payments => payments
+    .AddPagarme()
+    .AddStripe()
+    .AddMercadoPago()
+    .AddPagSeguro()
+    .AddCielo()
+    .AddAdyen()
+    .AddAsaas()
+    .AddEfi());
 ```
+
+And the configuration says the rest: which one answers, and each one's credentials, version and other options, under the names they have in code. The package finds the `eQuanticPayment` section by itself:
+
+```json
+{
+  "eQuanticPayment": {
+    "Default": "stripe",
+    "Stripe": { "ApiKey": "sk_live_...", "Version": "2026-12-16.endive", "WebhookSecret": "whsec_..." },
+    "Pagarme": [
+      { "Version": "v4", "ApiKey": "ak_..." },
+      { "Version": "v5", "ApiKey": "sk_..." }
+    ]
+  }
+}
+```
+
+The next section says how that is read.
 
 > **Partial support is explicit.** Not every gateway exposes every operation. Providers with no standalone customer resource (PagSeguro, Cielo, Adyen, Efí) return a clear "unsupported" error from `Customers.*` (via `UnsupportedCustomerOperations`); Asaas and the others implement it. Each Efí/Mercado Pago version only supports the payment methods its API covers (e.g. `efi@pix` rejects boleto/card), and every provider but Stripe refuses MB WAY and Multibanco with `payment_method_type_unsupported` (via `UnsupportedPaymentMethodType`) before sending anything. Asaas and Efí refuse debit cards the same way, instead of charging them as credit, and Asaas and Mercado Pago's Orders API refuse a partial capture with `partial_capture_unsupported`. Efí's Pix API and Pagar.me v5 refuse an `IdempotencyKey` reused with other parameters with `idempotency_key_reused`. These come back as a failed `PaymentResponse` with an explanatory message, never an exception.
 >
 > **What a gateway requires is named.** A charge that lacks something its gateway requires in every case (the customer's IP address on Asaas, a debit card's 3-D Secure result on Cielo and PagBank, a neighborhood on a boleto) comes back with `payment_data_missing` and the part to fill in, before anything is sent. The [core package's README](src/eQuantic.Payment/README.md#what-each-gateway-needs) lists it by gateway.
 >
-> **Efí Pix requires mTLS:** set `EfiOptions.Certificate` (the `.p12` from your Efí account) and `EfiOptions.PixKey`; the handler attaches the client certificate to every Pix call.
+> **Efí Pix requires mTLS:** give it the certificate of your Efí account, as the `Path` of its `.p12` or as the `Base64` text of its content, and the `PixKey`; every connection to the Pix API presents that certificate.
 
 `AddPagarme`/`AddStripe` also register their `eQuantic.Mapper` mappers, so no extra `AddMappers()` call is needed. You can register **the same provider in multiple versions** at once — each becomes an independent `name@version` entry.
 
 ## Choosing the gateway by configuration
 
-With the gateways registered, which one is the default is a setting. The package finds the `eQuanticPayment` section of the application's configuration by itself, so the code above does not change:
+With the gateways registered, everything else is a setting, from anywhere .NET reads its configuration: a settings file, a secret store, or the environment, as `eQuanticPayment__Default=stripe` and `eQuanticPayment__Stripe__ApiKey=sk_...`.
 
-```json
-{ "eQuanticPayment": { "Default": "stripe" } }
-```
-
-- **From anywhere .NET reads its configuration**: a settings file, a secret store, or the environment, as `eQuanticPayment__Default=stripe`.
-- **By name, or by name and version**: `stripe`, or `stripe@2026-12-16.endive`, the registration key every response carries. A name alone is the version registered last.
-- **It wins over `asDefault: true`**, which decides when the setting is absent or blank; with neither, the first gateway registered is the default.
-- **A gateway that is not registered stops the application at startup**, with an error that names the setting and lists what is registered. No other gateway answers in its place, and the error never repeats the setting's value.
-- **In code too**: `AddPayments(configuration.GetSection("Checkout:Gateways"), payments => ...)` reads another section instead.
+- **`Default` names the gateway that answers**, by name, or by name and version: `stripe`, or `stripe@2026-12-16.endive`, the registration key every response carries. A name alone is the version registered last. With no `Default`, it is the one the code marks with `asDefault: true` or, with none marked, the first registered.
+- **A gateway with no credentials is left out**, so an environment has the ones its configuration has credentials for, with the same code.
+- **What is wrong stops the application at startup**, every error at once: a gateway with part of what it needs, a setting that is misspelt or cannot be used, a default that is not there. Each error names its setting by its full path, and none repeats a value. No other gateway answers in its place.
+- **A version is written as the answers name it**, `v5` or `2026-12-16.endive`. Two versions of a gateway are a list, each item with all its options.
+- **The options can be written in code**, `AddStripe(o => o.ApiKey = key)`, and there the code wins: the gateway's section is not read, and the log says so.
+- **In another section**: `AddPayments(configuration.GetSection("Checkout:Gateways"), payments => ...)`.
 
 A charge stays with the gateway that made it: keep `response.Provider` with its id, and go back to it with `Get(name, version)` after the default moves.
 
-The [core package's README](src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration) has the whole of it: every gateway's name and versions, the error, programs with no host, and what to check before moving.
+The [core package's README](src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration) has the whole of it: every gateway's name, versions and settings, the errors, programs with no host, and what to check before moving.
 
 ## Usage — the output is always the same
 
@@ -313,8 +303,8 @@ They all return `PaymentResponse<T>` with `Provider`, `Success`, `Data`, `Error`
 1. **Consult the official API documentation** and transcribe the faithful schemas (request + response) into DTOs under `Models/` — 1:1, before any mapping.
 2. Create `eQuantic.Payment.<Name>` referencing `eQuantic.Payment` and `eQuantic.Mapper`.
 3. For each API version: a typed client (deriving from `PaymentHttpClientBase`), `IMapper<,>` mappers (wire DTO ↔ unified model) under `Mapping/`, and an adapter implementing `IPaymentProvider`.
-4. Expose an `Add<Name>(this PaymentBuilder, ...)` extension that registers the `HttpClient`, calls `AddMappers(o => o.FromAssembly(...))`, and calls `builder.AddProvider(info, factory)`.
-5. Add its name and versions to the table in the core package's README and to its own, as the setting takes them (`GatewayNamesInTheDocsTests` holds both).
+4. Expose two `Add<Name>` extensions of `PaymentBuilder`, which register the `HttpClient` and call `AddMappers(o => o.FromAssembly(...))`: one takes the options in code and calls `builder.AddProvider(info, factory)`, and one takes none and calls `builder.AddConfiguredProvider(...)`, which reads every option from the gateway's section. What sets the client up, its address and its headers, is shared by the two.
+5. Add its name, versions and settings to the tables in the core package's README and to its own (`GatewayNamesInTheDocsTests` and `GatewaySettingsInTheDocsTests` hold both), and its options to `ConfiguredOptionsTests`, which sends the same request from the code and from the configuration.
 6. Add its entry to the contract suite (`tests/eQuantic.Payment.Tests/Contract/Gateways.cs`), answering with the bodies its reference shows (`Answers/<gateway>/`, each naming its page). The suite runs the same developer's code on every provider and version, and fails while one has no entry.
 
 ## Build & tests

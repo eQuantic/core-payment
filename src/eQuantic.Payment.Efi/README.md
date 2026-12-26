@@ -14,6 +14,33 @@ dotnet add package eQuantic.Payment.Efi
 using eQuantic.Payment.DependencyInjection;
 using eQuantic.Payment.Efi;
 
+builder.Services.AddPayments(payments => payments.AddEfi());
+```
+
+Its options come from the application's configuration, in the `eQuanticPayment:Efi` section:
+
+```json
+{
+  "eQuanticPayment": {
+    "Efi": {
+      "ClientId": "Client_Id_...",
+      "ClientSecret": "Client_Secret_...",
+      "PixKey": "...",
+      "Certificate": { "Path": "/run/secrets/efi.p12" }
+    }
+  }
+}
+```
+
+Or from the environment, `eQuanticPayment__Efi__ClientSecret` for one. The provider then answers through
+`IPaymentProvider`, from `IPaymentProviderFactory.Get("efi")` or as the default, and every response names the
+version that answered. Where there is more than one gateway, `eQuanticPayment:Default` as `efi`
+(`eQuanticPayment__Default=efi`) makes it this one. [How the configuration
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
+The options can be written in code instead, and then the section is not read:
+
+```csharp
 services.AddPayments(payments => payments
     .AddEfi(o =>
     {
@@ -25,16 +52,42 @@ services.AddPayments(payments => payments
     }, asDefault: true));
 ```
 
-The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("efi")` or as
-the default, and every response names the version that answered.
+## Settings
 
-Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `efi`, in
-`appsettings.json` or in the environment (`eQuanticPayment__Default=efi`), makes it this one. [How the setting
-works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+| Setting | Required | What it is |
+|---|---|---|
+| `ClientId` | yes | the application's id at Efí |
+| `ClientSecret` | yes | its secret |
+| `Version` | | `pix`, the default, or `cobrancas` |
+| `Sandbox` | | `true` for Efí's homologation hosts |
+| `BaseUrl` | | another address for the API, for a proxy or a mock |
+| `PixKey` | for `pix` | the key that receives the payments |
+| `Certificate:Path` | for `pix`, or `Certificate:Base64` | the certificate's file, the `.p12` Efí gives. Prefer an absolute path: a relative one starts at the folder the process runs in |
+| `Certificate:Base64` | for `pix`, or `Certificate:Path` | the content of that file as Base64 text, for an environment with no file to mount |
+| `Certificate:Password` | | the certificate's password. The one Efí gives has none |
+
+The Pix API takes no connection without the certificate, so one that is missing, cannot be read, has another password or
+lacks its private key stops the application as it starts. `base64 -i efi.p12` prints the text for `Certificate:Base64`.
+The Cobranças API uses no certificate.
+
+Both APIs at once are a list, each item with all its settings:
+
+```json
+"Efi": [
+  {
+    "Version": "pix", "ClientId": "...", "ClientSecret": "...", "PixKey": "...",
+    "Certificate": { "Path": "/run/secrets/efi.p12" }
+  },
+  { "Version": "cobrancas", "ClientId": "...", "ClientSecret": "..." }
+]
+```
+
+With no credentials there, the gateway is left out and the application starts without it. With part of what is required, or
+a setting that is misspelt or cannot be used, the application does not start, and the error names each setting by its path.
 
 ## Versions
 
-| Option | In the setting | What it talks to |
+| Option in code | With its name | What it talks to |
 |---|---|---|
 | `EfiApiVersion.Pix` (default) | `efi@pix` | the Central Bank's Pix API: OAuth2 over an mTLS client certificate, decimal-string amounts |
 | `EfiApiVersion.Cobrancas` | `efi@cobrancas` | boleto and cards: OAuth2, centavos |

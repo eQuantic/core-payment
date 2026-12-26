@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using eQuantic.Mapper;
+using eQuantic.Payment.Abstractions;
 using eQuantic.Payment.DependencyInjection;
 using eQuantic.Payment.Models;
 using eQuantic.Payment.Pagarme.V4;
@@ -28,53 +29,84 @@ public static class PagarmeServiceCollectionExtensions
         // Register this assembly's eQuantic.Mapper mappers (idempotent for the factory itself).
         builder.Services.AddMappers(o => o.FromAssembly(typeof(PagarmeServiceCollectionExtensions).Assembly));
 
-        return options.Version switch
+        var name = HttpClientName(options.Version);
+        builder.Services.AddHttpClient(name, http =>
         {
-            PagarmeApiVersion.V5 => AddV5(builder, options, asDefault),
-            PagarmeApiVersion.V4 => AddV4(builder, options, asDefault),
-            _ => throw new ArgumentOutOfRangeException(nameof(configure), options.Version, "Unsupported Pagar.me version."),
-        };
+            http.BaseAddress = BaseAddress(options);
+            SetHeaders(http, options);
+        });
+
+        var info = new ProviderInfo(PagarmeDefaults.ProviderName, PagarmeDefaults.VersionString(options.Version));
+        return builder.AddProvider(
+            info,
+            sp => Create(sp, sp.GetRequiredService<IHttpClientFactory>().CreateClient(name), options),
+            asDefault);
     }
 
-    private static PaymentBuilder AddV5(PaymentBuilder builder, PagarmeOptions options, bool asDefault)
+    /// <summary>
+    /// Registers the Pagar.me provider with the options in the application's configuration, under
+    /// <c>eQuanticPayment:Pagarme</c>, or under <c>Pagarme</c> in the section given to <c>AddPayments</c>:
+    /// <c>ApiKey</c>, <c>Version</c> (<c>v5</c>, the default, or <c>v4</c>) and <c>BaseUrl</c>.
+    /// <para>
+    /// They are read when the host starts. With no <c>ApiKey</c>, the provider is left out. A setting that is missing,
+    /// misspelt or cannot be used stops the start. A list registers one version for each of its items.
+    /// </para>
+    /// </summary>
+    public static PaymentBuilder AddPagarme(this PaymentBuilder builder)
     {
-        var baseUrl = options.BaseUrl ?? PagarmeDefaults.V5BaseUrl;
-        var basicAuth = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{options.ApiKey}:"));
+        builder.Services.AddMappers(o => o.FromAssembly(typeof(PagarmeServiceCollectionExtensions).Assembly));
+        builder.Services.AddHttpClient(PagarmeDefaults.V5HttpClientName);
+        builder.Services.AddHttpClient(PagarmeDefaults.V4HttpClientName);
 
-        builder.Services.AddHttpClient(PagarmeDefaults.V5HttpClientName, http =>
+        return builder.AddConfiguredProvider(
+            PagarmeDefaults.ProviderName,
+            "Pagarme",
+            Enum.GetValues<PagarmeApiVersion>().Select(PagarmeDefaults.VersionString),
+            Read,
+            options => PagarmeDefaults.VersionString(options.Version),
+            (sp, options) =>
+            {
+                var http = sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName(options.Version));
+                http.BaseAddress ??= BaseAddress(options);
+                SetHeaders(http, options);
+                return Create(sp, http, options);
+            });
+    }
+
+    private static PagarmeOptions Read(ProviderSettings settings)
+    {
+        var options = new PagarmeOptions { ApiKey = settings.Credential(nameof(PagarmeOptions.ApiKey)) };
+        options.Version = settings.Version(PagarmeDefaults.VersionString, options.Version);
+        options.BaseUrl = settings.Address(nameof(PagarmeOptions.BaseUrl));
+        return options;
+    }
+
+    private static string HttpClientName(PagarmeApiVersion version) => version switch
+    {
+        PagarmeApiVersion.V5 => PagarmeDefaults.V5HttpClientName,
+        PagarmeApiVersion.V4 => PagarmeDefaults.V4HttpClientName,
+        _ => throw new ArgumentOutOfRangeException(nameof(version), version, "Unsupported Pagar.me version."),
+    };
+
+    private static Uri BaseAddress(PagarmeOptions options)
+        => new(options.BaseUrl ?? (options.Version == PagarmeApiVersion.V5 ? PagarmeDefaults.V5BaseUrl : PagarmeDefaults.V4BaseUrl));
+
+    private static void SetHeaders(HttpClient http, PagarmeOptions options)
+    {
+        if (options.Version == PagarmeApiVersion.V5)
         {
-            http.BaseAddress = new Uri(baseUrl);
+            var basicAuth = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{options.ApiKey}:"));
             http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", basicAuth);
-            http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        });
+        }
 
-        var info = new ProviderInfo(PagarmeDefaults.ProviderName, PagarmeDefaults.VersionString(PagarmeApiVersion.V5));
-        return builder.AddProvider(info, sp =>
-        {
-            var httpFactory = sp.GetRequiredService<IHttpClientFactory>();
-            var mappers = sp.GetRequiredService<IMapperFactory>();
-            var client = new PagarmeClientV5(httpFactory.CreateClient(PagarmeDefaults.V5HttpClientName));
-            return new PagarmeProviderV5(client, mappers);
-        }, asDefault);
+        http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
     }
 
-    private static PaymentBuilder AddV4(PaymentBuilder builder, PagarmeOptions options, bool asDefault)
+    private static IPaymentProvider Create(IServiceProvider sp, HttpClient http, PagarmeOptions options)
     {
-        var baseUrl = options.BaseUrl ?? PagarmeDefaults.V4BaseUrl;
-
-        builder.Services.AddHttpClient(PagarmeDefaults.V4HttpClientName, http =>
-        {
-            http.BaseAddress = new Uri(baseUrl);
-            http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        });
-
-        var info = new ProviderInfo(PagarmeDefaults.ProviderName, PagarmeDefaults.VersionString(PagarmeApiVersion.V4));
-        return builder.AddProvider(info, sp =>
-        {
-            var httpFactory = sp.GetRequiredService<IHttpClientFactory>();
-            var mappers = sp.GetRequiredService<IMapperFactory>();
-            var client = new PagarmeClientV4(httpFactory.CreateClient(PagarmeDefaults.V4HttpClientName), options.ApiKey);
-            return new PagarmeProviderV4(client, mappers);
-        }, asDefault);
+        var mappers = sp.GetRequiredService<IMapperFactory>();
+        return options.Version == PagarmeApiVersion.V5
+            ? new PagarmeProviderV5(new PagarmeClientV5(http), mappers)
+            : new PagarmeProviderV4(new PagarmeClientV4(http, options.ApiKey), mappers);
     }
 }

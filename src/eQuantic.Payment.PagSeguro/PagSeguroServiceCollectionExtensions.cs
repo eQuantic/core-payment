@@ -25,21 +25,64 @@ public static class PagSeguroServiceCollectionExtensions
 
         builder.Services.AddMappers(o => o.FromAssembly(typeof(PagSeguroServiceCollectionExtensions).Assembly));
 
-        var baseUrl = options.BaseUrl ?? PagSeguroDefaults.BaseUrl;
         builder.Services.AddHttpClient(PagSeguroDefaults.OrdersHttpClientName, http =>
         {
-            http.BaseAddress = new Uri(baseUrl);
-            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.Token);
-            http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            http.BaseAddress = BaseAddress(options);
+            SetHeaders(http, options);
         });
 
         var info = new ProviderInfo(PagSeguroDefaults.ProviderName, PagSeguroDefaults.VersionString(PagSeguroApiVersion.Orders));
-        return builder.AddProvider(info, sp =>
-        {
-            var httpFactory = sp.GetRequiredService<IHttpClientFactory>();
-            var mappers = sp.GetRequiredService<IMapperFactory>();
-            var client = new PagSeguroOrdersClient(httpFactory.CreateClient(PagSeguroDefaults.OrdersHttpClientName));
-            return new PagSeguroOrdersProvider(client, mappers);
-        }, asDefault);
+        return builder.AddProvider(
+            info,
+            sp => Create(sp, sp.GetRequiredService<IHttpClientFactory>().CreateClient(PagSeguroDefaults.OrdersHttpClientName)),
+            asDefault);
     }
+
+    /// <summary>
+    /// Registers the PagSeguro / PagBank provider with the options in the application's configuration, under
+    /// <c>eQuanticPayment:PagSeguro</c>, or under <c>PagSeguro</c> in the section given to <c>AddPayments</c>:
+    /// <c>Token</c>, <c>Version</c> (<c>orders</c>, the only one) and <c>BaseUrl</c>.
+    /// <para>
+    /// They are read when the host starts. With no <c>Token</c>, the provider is left out. A setting that is missing,
+    /// misspelt or cannot be used stops the start.
+    /// </para>
+    /// </summary>
+    public static PaymentBuilder AddPagSeguro(this PaymentBuilder builder)
+    {
+        builder.Services.AddMappers(o => o.FromAssembly(typeof(PagSeguroServiceCollectionExtensions).Assembly));
+        builder.Services.AddHttpClient(PagSeguroDefaults.OrdersHttpClientName);
+
+        return builder.AddConfiguredProvider(
+            PagSeguroDefaults.ProviderName,
+            "PagSeguro",
+            Enum.GetValues<PagSeguroApiVersion>().Select(PagSeguroDefaults.VersionString),
+            Read,
+            options => PagSeguroDefaults.VersionString(options.Version),
+            (sp, options) =>
+            {
+                var http = sp.GetRequiredService<IHttpClientFactory>().CreateClient(PagSeguroDefaults.OrdersHttpClientName);
+                http.BaseAddress ??= BaseAddress(options);
+                SetHeaders(http, options);
+                return Create(sp, http);
+            });
+    }
+
+    private static PagSeguroOptions Read(ProviderSettings settings)
+    {
+        var options = new PagSeguroOptions { Token = settings.Credential(nameof(PagSeguroOptions.Token)) };
+        options.Version = settings.Version(PagSeguroDefaults.VersionString, options.Version);
+        options.BaseUrl = settings.Address(nameof(PagSeguroOptions.BaseUrl));
+        return options;
+    }
+
+    private static Uri BaseAddress(PagSeguroOptions options) => new(options.BaseUrl ?? PagSeguroDefaults.BaseUrl);
+
+    private static void SetHeaders(HttpClient http, PagSeguroOptions options)
+    {
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", options.Token);
+        http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+    }
+
+    private static PagSeguroOrdersProvider Create(IServiceProvider sp, HttpClient http)
+        => new(new PagSeguroOrdersClient(http), sp.GetRequiredService<IMapperFactory>());
 }

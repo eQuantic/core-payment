@@ -14,6 +14,28 @@ dotnet add package eQuantic.Payment.Stripe
 using eQuantic.Payment.DependencyInjection;
 using eQuantic.Payment.Stripe;
 
+builder.Services.AddPayments(payments => payments.AddStripe());
+```
+
+Its options come from the application's configuration, in the `eQuanticPayment:Stripe` section:
+
+```json
+{
+  "eQuanticPayment": {
+    "Stripe": { "ApiKey": "sk_live_...", "Version": "2026-12-16.endive", "WebhookSecret": "whsec_..." }
+  }
+}
+```
+
+Or from the environment, `eQuanticPayment__Stripe__ApiKey` for one. The provider then answers through
+`IPaymentProvider`, from `IPaymentProviderFactory.Get("stripe")` or as the default, and every response names the
+version that answered. Where there is more than one gateway, `eQuanticPayment:Default` as `stripe`
+(`eQuanticPayment__Default=stripe`) makes it this one. [How the configuration
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
+The options can be written in code instead, and then the section is not read:
+
+```csharp
 services.AddPayments(payments => payments
     .AddStripe(o =>
     {
@@ -23,16 +45,24 @@ services.AddPayments(payments => payments
     }, asDefault: true));
 ```
 
-The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("stripe")` or as
-the default, and every response names the version that answered.
+## Settings
 
-Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `stripe`, in
-`appsettings.json` or in the environment (`eQuanticPayment__Default=stripe`), makes it this one. [How the setting
-works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+| Setting | Required | What it is |
+|---|---|---|
+| `ApiKey` | yes | the secret key, `sk_live_...` or `sk_test_...`, or a restricted one, `rk_...` |
+| `Version` | | the `Stripe-Version` to pin: one of the four below, `2025-04-30.basil` by default |
+| `BaseUrl` | | another address for the API, for a proxy or a mock, with its `/v1/` |
+| `WebhookSecret` | | the signing secret of the webhook endpoint, `whsec_...`; without it, every notification is refused |
+| `WebhookTolerance` | | how far from now an event may have been signed, as `hh:mm:ss`; `00:05:00` by default |
+
+Several versions at once are a list, each item with all its settings, the key included.
+
+With no credentials there, the gateway is left out and the application starts without it. With part of what is required, or
+a setting that is misspelt or cannot be used, the application does not start, and the error names each setting by its path.
 
 ## Versions
 
-| Option | In the setting | What it talks to |
+| Option in code | With its name | What it talks to |
 |---|---|---|
 | `StripeApiVersion.V2024_06_20` | `stripe@2024-06-20` | the `Stripe-Version` header `2024-06-20` |
 | `StripeApiVersion.V2025_04_30_Basil` (default) | `stripe@2025-04-30.basil` | the `Stripe-Version` header `2025-04-30.basil` |
