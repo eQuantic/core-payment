@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.8.1](https://github.com/eQuantic/core-payment/compare/v1.8.0...v1.8.1) (2026-12-26)
+
+### Bug Fixes
+
+* a Pix charge or refund retried on Efí with the same key is made once ([7a5fa12](https://github.com/eQuantic/core-payment/commit/7a5fa12000b33cf7866a733f776bfffdc01022a2))
+
 ## [1.8.0](https://github.com/eQuantic/core-payment/compare/v1.7.0...v1.8.0) (2026-12-26)
 
 ### Features
