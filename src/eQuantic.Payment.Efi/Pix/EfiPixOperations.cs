@@ -43,11 +43,13 @@ internal sealed class EfiPixOperations(EfiPixClient client, ProviderInfo info, I
         if (IsRepeatedId(result))
         {
             // This request was already taken: what it made is the answer, unless the key made something else.
-            result = await client.GetChargeAsync(txid, cancellationToken).ConfigureAwait(false);
-            if (result.Data is { } first ? !IsSameCharge(cob, first) : IsNotFound(result))
+            var first = await client.GetChargeAsync(txid, cancellationToken).ConfigureAwait(false);
+            if (first.Data is { } made && !IsSameCharge(cob, made))
             {
-                return ReusedIdempotencyKey.Refuse<Charge>(info, "charge", result.RawBody);
+                return ReusedIdempotencyKey.Refuse<Charge>(info, "charge", first.RawBody);
             }
+
+            result = IsNotFound(first) ? result : first;
         }
 
         if (!result.IsSuccess || result.Data is null)
@@ -117,11 +119,13 @@ internal sealed class EfiPixOperations(EfiPixClient client, ProviderInfo info, I
         var result = await client.CreateRefundAsync(e2eId, refundId, body, cancellationToken).ConfigureAwait(false);
         if (IsRepeatedId(result))
         {
-            result = await client.GetRefundAsync(e2eId, refundId, cancellationToken).ConfigureAwait(false);
-            if (result.Data is { } first ? !IsSameAmount(first.Valor, body.Valor) : IsNotFound(result))
+            var first = await client.GetRefundAsync(e2eId, refundId, cancellationToken).ConfigureAwait(false);
+            if (first.Data is { } made && !IsSameAmount(made.Valor, body.Valor))
             {
-                return ReusedIdempotencyKey.Refuse<Refund>(info, "refund", result.RawBody);
+                return ReusedIdempotencyKey.Refuse<Refund>(info, "refund", first.RawBody);
             }
+
+            result = IsNotFound(first) ? result : first;
         }
 
         if (!result.IsSuccess || result.Data is null)
@@ -152,7 +156,11 @@ internal sealed class EfiPixOperations(EfiPixClient client, ProviderInfo info, I
     /// </summary>
     private static bool IsRepeatedId<T>(ApiResult<T> result) => result.StatusCode == (int)HttpStatusCode.Conflict;
 
-    /// <summary>The id is used, and not here: on another payment, or by another account of the same company.</summary>
+    /// <summary>
+    /// The id is used and nothing is read by it: the first try is not there to read yet, or the id was used elsewhere, as by
+    /// another account of the same company. Which one is not known, so Efí's own refusal is the answer, and not that the
+    /// key was reused: a consumer told so would send a new key, and could charge twice.
+    /// </summary>
     private static bool IsNotFound<T>(ApiResult<T> result)
         => EfiErrorMapper.ToError(result).Code is "cobranca_nao_encontrada" or "devolucao_nao_encontrada";
 

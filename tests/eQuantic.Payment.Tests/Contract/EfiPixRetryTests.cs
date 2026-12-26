@@ -122,7 +122,9 @@ public class EfiPixRetryTests() : GatewayTest("efi@pix")
     [Fact]
     public async Task A_charge_with_no_key_that_the_pipeline_sent_twice_is_answered_too()
     {
-        Repeated(First);
+        Gateway
+            .On("PUT", "/v2/cob/*", Answer("efi-pix/cob-txid-repeated"))
+            .On("GET", "/v2/cob/*", First);
 
         var response = await Create(Charge(key: null));
 
@@ -160,12 +162,19 @@ public class EfiPixRetryTests() : GatewayTest("efi@pix")
         Assert.True((await Create(TestCharge.Of(PaymentMethodType.Pix))).Success);
     }
 
+    /// <summary>It may be the first try, not there to read yet: nothing says the key was reused.</summary>
     [Fact]
-    public async Task A_txid_used_and_not_found_is_a_key_reused()
+    public async Task An_id_used_and_not_found_is_what_Efi_said_of_it()
     {
         Repeated(Answer("efi-pix/cob-not-found"));
+        RefundRepeated(Answer("efi-pix/devolucao-not-found"));
 
-        AssertRefused(await Create(TestCharge.Of(PaymentMethodType.Pix)), Refusal, "charge");
+        var charge = await Create(TestCharge.Of(PaymentMethodType.Pix));
+        var refund = await Refund(500);
+
+        AssertRefused(charge, "txid_duplicado", "Campo txid informado já foi utilizado em outra cobrança");
+        AssertRefused(refund, "devolucao_id_duplicado", "O id informado já foi utilizado em outra devolução");
+        Assert.Equal((409, 409), (charge.Error!.HttpStatusCode, refund.Error!.HttpStatusCode));
     }
 
     [Fact]
@@ -224,12 +233,10 @@ public class EfiPixRetryTests() : GatewayTest("efi@pix")
         Assert.DoesNotContain(Asked(), sent => sent.Method == "PUT");
     }
 
-    [Theory]
-    [InlineData("efi-pix/devolucao")] // of 7.89
-    [InlineData("efi-pix/devolucao-not-found")] // made on another payment
-    public async Task A_key_reused_for_another_refund_is_refused(string first)
+    [Fact]
+    public async Task A_key_reused_for_another_refund_read_back_is_refused()
     {
-        RefundRepeated(Answer(first));
+        RefundRepeated((Answer("efi-pix/devolucao") with { Status = 200 }).With("valor", "7.89"));
 
         AssertRefused(await Refund(500), Refusal, "refund");
         Assert.Single(Asked(), sent => sent.Method == "PUT");
@@ -248,8 +255,8 @@ public class EfiPixRetryTests() : GatewayTest("efi@pix")
 
     /// <summary>Efí refuses the <c>txid</c> as used, and reads <paramref name="first"/> by it.</summary>
     private void Repeated(DocumentedAnswer first) => Gateway
-        .On("PUT", "/v2/cob/*", Answer("efi-pix/cob-txid-repeated"))
-        .On("GET", "/v2/cob/*", first);
+        .On("PUT", $"/v2/cob/{KeysTxid}", Answer("efi-pix/cob-txid-repeated"))
+        .On("GET", $"/v2/cob/{KeysTxid}", first);
 
     /// <summary>Efí refuses the refund's id as used, and reads <paramref name="first"/> by it.</summary>
     private void RefundRepeated(DocumentedAnswer first) => Gateway
