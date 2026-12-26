@@ -19,6 +19,7 @@ services.AddPayments(payments => payments
     {
         o.MerchantId  = configuration["Cielo:MerchantId"]!;
         o.MerchantKey = configuration["Cielo:MerchantKey"]!;
+        o.BoletoProvider = "Bradesco2";         // the bank of your boletos; only to issue them
     }, asDefault: true));
 ```
 
@@ -33,6 +34,12 @@ the default, and every response names the version that answered.
 
 ## Good to know
 
+- Pix goes through `Cielo2`, the integration Cielo has required of new merchants since 2025-09-01 and the only one that takes an expiry. A merchant still on the older one asks Cielo to move it. In the sandbox it goes to Cielo's simulator.
+- A Pix refund is scheduled by Cielo, so it reads `Processing`; a sale voided the same day and one refunded later both read `Refunded`, with Cielo's own status in `ProviderStatus`.
+- A boleto needs the bank it is issued through (`BoletoProvider`, the value Cielo gives for the contract with that bank) and the payer's address with its neighborhood.
+- Cards need `CardDetails.Brand`. A debit card needs `CardDetails.Authentication` too, the result of its 3-D Secure authentication, which Cielo requires of every debit charge.
+- What is missing is answered with `payment_data_missing`, naming it, and nothing is sent.
+- The requests and answers are checked against Cielo's documentation, not against its sandbox.
 - MB WAY and Multibanco, which Cielo does not take here, are refused with `payment_method_type_unsupported` before anything is sent: they go through `eQuantic.Payment.Stripe`.
 
 Source and the other providers: [https://github.com/eQuantic/core-payment](https://github.com/eQuantic/core-payment).

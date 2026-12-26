@@ -38,6 +38,11 @@ the default, and every response names the version that answered.
 ## Good to know
 
 - `Sandbox = true` points either API at Efí's homologation hosts.
+- A card refund goes through the card's own endpoint, whole or in part, and reads `Processing`: Efí confirms it later.
+- A cancel Efí took reads `Canceled`, even if the charge cannot be read back at once.
+- Credentials Efí refuses come back as a failed response with HTTP status 401. Only `EfiTokenProvider`, called directly, throws for them.
+- Cards go by the token Efí's script makes (`Card.Token`). Debit cards, which Efí's API does not take, are refused with `payment_method_type_unsupported`. They used to be charged as credit.
+- The requests and answers are checked against Efí's documentation, not against its sandbox.
 - MB WAY and Multibanco, which Efí does not take here, are refused with `payment_method_type_unsupported` before anything is sent: they go through `eQuantic.Payment.Stripe`.
 
 Source and the other providers: [https://github.com/eQuantic/core-payment](https://github.com/eQuantic/core-payment).

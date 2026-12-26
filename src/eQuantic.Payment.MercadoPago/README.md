@@ -34,8 +34,13 @@ the default, and every response names the version that answered.
 
 ## Good to know
 
-- Cards need `CardDetails.Brand`, which Mercado Pago takes as the `payment_method_id` (`visa`, `debvisa`…).
+- Cards go by the token Mercado Pago's script makes (`Card.Token`), and need `CardDetails.Brand`, which Mercado Pago takes as the `payment_method_id` (`visa`, `debvisa`…).
 - `X-Idempotency-Key` is the request's `IdempotencyKey`. Without one, the Orders API gets a fresh key on every call, and the Payments API on a create or a refund; a Payments capture or cancel, which updates the payment in place, then carries none.
+- A refund that worked reads `Refunded`, whole or in part. A partial one through the Orders API reads the order first, to name the payment inside it.
+- The Orders API captures the whole amount authorized: a capture for any other is refused with `partial_capture_unsupported`.
+- A boleto stays payable through the end of its due date in Brazil. Through the Orders API it needs the payer's document and the address with its neighborhood, and falls due 1 to 30 days from the attempt.
+- What is missing is answered with `payment_data_missing`, naming it, and nothing is sent.
+- The requests and answers are checked against Mercado Pago's documentation, not against its sandbox.
 - MB WAY and Multibanco, which Mercado Pago does not take here, are refused with `payment_method_type_unsupported` before anything is sent: they go through `eQuantic.Payment.Stripe`.
 
 Source and the other providers: [https://github.com/eQuantic/core-payment](https://github.com/eQuantic/core-payment).

@@ -229,6 +229,8 @@ still verified, to be acknowledged.
 - Requests are form-encoded with a Bearer secret key; every PaymentIntent is read with `latest_charge` expanded, so card, Pix, boleto and Multibanco details come back inline.
 - Every `RawResponse` keeps Stripe's body for auditing, with each `client_secret` in it replaced by `[redacted]`.
 - A PaymentIntent waiting for a payment method after a failed attempt reads as `Failed`, or `Expired` when the attempt expired (an unpaid boleto, Pix or Multibanco voucher, an unanswered MB WAY push); one that has not been attempted, or waits for the customer (`requires_action`), reads as `Pending`, and one Stripe is still settling (`processing`) as `Processing`.
+- Several API versions can be registered in one application, each with its own key: a request carries only its own registration's.
+- A charge reads `DebitCard` when Stripe says its card's funding is debit, however it was asked for.
 - An `IdempotencyKey` on a create, capture, cancel or refund goes as `Idempotency-Key`: for 24 hours, Stripe answers a retry under the same key with the first response, and refuses one whose parameters differ.
 
 Source and the other providers: [https://github.com/eQuantic/core-payment](https://github.com/eQuantic/core-payment).

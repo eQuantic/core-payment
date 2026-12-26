@@ -32,8 +32,13 @@ the default, and every response names the version that answered.
 
 ## Good to know
 
-- Cards and boleto go in `charges[]` and Pix in `qr_codes[]`; a refund is a cancel with an amount.
+- Every method goes in the order's `charges[]`, Pix included. A Pix created before in the deprecated `qr_codes[]` is still read.
+- A Pix is known by its order's id (`ORDE_…`) for life: read, captured, canceled and refunded by it, before and after the customer pays. Refunding one nobody paid is a failure, and nothing is sent.
+- A refund is a cancel with an amount, and reads `Refunded`, whole or in part; the charge, read again, reads `PartiallyRefunded` when part of it went back.
+- Every charge needs the customer and their document; a boleto, the address with its neighborhood; a debit card, `CardDetails.Authentication`, the result of its 3-D Secure authentication. What is missing is answered with `payment_data_missing`, naming it, and nothing is sent.
+- A boleto's instructions go over its two lines of 75 characters.
 - Creates, captures, cancels and refunds carry `x-idempotency-key`: the request's `IdempotencyKey`, or a fresh key when it has none.
+- The requests and answers are checked against PagBank's documentation, not against its sandbox.
 - MB WAY and Multibanco, which PagSeguro does not take here, are refused with `payment_method_type_unsupported` before anything is sent: they go through `eQuantic.Payment.Stripe`.
 
 Source and the other providers: [https://github.com/eQuantic/core-payment](https://github.com/eQuantic/core-payment).

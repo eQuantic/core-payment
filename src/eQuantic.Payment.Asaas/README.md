@@ -33,6 +33,12 @@ the default, and every response names the version that answered.
 ## Good to know
 
 - A charge creates its customer first, then the payment; the Pix QR code and the boleto's line are fetched right after.
+- A card charged by its number needs the customer's IP address (`CustomerIpAddress`), document, phone and address, which Asaas requires. A charge with none of them comes back with `payment_data_missing`, naming what to fill in, and nothing is sent. The older `remoteIp` metadata key still works. A stored card (`Card.Token`) goes without them.
+- A charge for a customer Asaas already has takes its id in `CustomerId`, and no customer is created.
+- A refund's status is the refund's, not the payment's: `Processing` until Asaas says it is done.
+- Asaas captures the whole amount authorized: a capture for any other is refused with `partial_capture_unsupported`.
+- Debit cards, which Asaas's API does not take, are refused with `payment_method_type_unsupported`. They used to be charged as credit.
+- The requests and answers are checked against Asaas's documentation, not against its sandbox.
 - MB WAY and Multibanco, which Asaas does not take here, are refused with `payment_method_type_unsupported` before anything is sent: they go through `eQuantic.Payment.Stripe`.
 
 Source and the other providers: [https://github.com/eQuantic/core-payment](https://github.com/eQuantic/core-payment).
