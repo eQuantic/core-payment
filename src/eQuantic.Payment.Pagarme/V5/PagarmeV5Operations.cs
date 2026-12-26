@@ -23,8 +23,8 @@ internal sealed class PagarmeV5ChargeOperations(PagarmeClientV5 client, Provider
         }
 
         var order = mappers.GetMapper<CreateChargeRequest, V5OrderRequest>().Map(request)!;
-        var result = await client.CreateOrderAsync(order, cancellationToken).ConfigureAwait(false);
-        return MapOrder(result);
+        var result = await client.CreateOrderAsync(order, request.IdempotencyKey, cancellationToken).ConfigureAwait(false);
+        return PagarmeV5Retry.RefusalOfCreate(info, request.IdempotencyKey, order, result) ?? MapOrder(result);
     }
 
     public async Task<PaymentResponse<Charge>> GetAsync(string chargeId, CancellationToken cancellationToken = default)
@@ -33,16 +33,22 @@ internal sealed class PagarmeV5ChargeOperations(PagarmeClientV5 client, Provider
         return MapCharge(result);
     }
 
-    public async Task<PaymentResponse<Charge>> CaptureAsync(string chargeId, Money? amount = null, CancellationToken cancellationToken = default)
+    public Task<PaymentResponse<Charge>> CaptureAsync(string chargeId, Money? amount = null, CancellationToken cancellationToken = default)
+        => CaptureAsync(new CaptureRequest { ChargeId = chargeId, Amount = amount }, cancellationToken);
+
+    public async Task<PaymentResponse<Charge>> CaptureAsync(CaptureRequest request, CancellationToken cancellationToken = default)
     {
-        var result = await client.CaptureChargeAsync(chargeId, amount?.AmountInCents, cancellationToken).ConfigureAwait(false);
-        return MapCharge(result);
+        var result = await client.CaptureChargeAsync(request.ChargeId, request.Amount?.AmountInCents, request.IdempotencyKey, cancellationToken).ConfigureAwait(false);
+        return PagarmeV5Retry.RefusalOfCapture(info, request.IdempotencyKey, request.ChargeId, request.Amount, result) ?? MapCharge(result);
     }
 
-    public async Task<PaymentResponse<Charge>> CancelAsync(string chargeId, CancellationToken cancellationToken = default)
+    public Task<PaymentResponse<Charge>> CancelAsync(string chargeId, CancellationToken cancellationToken = default)
+        => CancelAsync(new CancelRequest { ChargeId = chargeId }, cancellationToken);
+
+    public async Task<PaymentResponse<Charge>> CancelAsync(CancelRequest request, CancellationToken cancellationToken = default)
     {
-        var result = await client.CancelChargeAsync(chargeId, amount: null, cancellationToken).ConfigureAwait(false);
-        return MapCharge(result);
+        var result = await client.CancelChargeAsync(request.ChargeId, amount: null, request.IdempotencyKey, cancellationToken).ConfigureAwait(false);
+        return PagarmeV5Retry.RefusalOfCancel(info, request.IdempotencyKey, request.ChargeId, result) ?? MapCharge(result);
     }
 
     private PaymentResponse<Charge> MapOrder(ApiResult<V5OrderResponse> result)
@@ -74,7 +80,12 @@ internal sealed class PagarmeV5RefundOperations(PagarmeClientV5 client, Provider
 {
     public async Task<PaymentResponse<Refund>> CreateAsync(RefundRequest request, CancellationToken cancellationToken = default)
     {
-        var result = await client.CancelChargeAsync(request.ChargeId, request.Amount?.AmountInCents, cancellationToken).ConfigureAwait(false);
+        var result = await client.CancelChargeAsync(request.ChargeId, request.Amount?.AmountInCents, request.IdempotencyKey, cancellationToken).ConfigureAwait(false);
+        if (PagarmeV5Retry.RefusalOfRefund(info, request.IdempotencyKey, request.ChargeId, request.Amount, result) is { } refusal)
+        {
+            return refusal;
+        }
+
         if (!result.IsSuccess || result.Data is null)
         {
             return PaymentResponse<Refund>.Fail(info, PagarmeErrorMapper.ToError(result, "v5"), result.RawBody);

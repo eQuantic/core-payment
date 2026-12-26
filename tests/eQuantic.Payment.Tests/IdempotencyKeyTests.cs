@@ -9,6 +9,7 @@ using eQuantic.Payment.MercadoPago.Payments;
 using eQuantic.Payment.Models;
 using eQuantic.Payment.Models.Requests;
 using eQuantic.Payment.Pagarme;
+using eQuantic.Payment.Pagarme.V4;
 using eQuantic.Payment.Pagarme.V5;
 using eQuantic.Payment.PagSeguro;
 using eQuantic.Payment.PagSeguro.Orders;
@@ -139,12 +140,26 @@ public class IdempotencyKeyTests
     }
 
     [Fact]
+    public async Task Pagarme_v5_sends_the_callers_key_and_none_without_one()
+    {
+        var handler = Refusing(12);
+        var provider = new PagarmeProviderV5(new PagarmeClientV5(Http(handler, PagarmeDefaults.V5BaseUrl)), TestMapperFactory.Create());
+
+        await FourCallsAsync(provider, "ch_123", Key);
+        await FourCallsAsync(provider, "ch_123", key: null);
+        await FourCallsAsync(provider, "ch_123", key: " ");
+
+        Assert.All(Enumerable.Range(0, 4), i => Assert.Equal(Key, handler.Header(i, "Idempotency-Key")));
+        Assert.All(Enumerable.Range(4, 8), i => Assert.Null(handler.Header(i, "Idempotency-Key")));
+    }
+
+    [Fact]
     public async Task Calls_written_for_1_x_compile_and_send_what_they_did()
     {
         // 1.x code passes the token positionally, `default` included. The overloads that take a key require their
         // token, so such a call can only be the 1.x overload's, and it sends what 1.x sent: no key to Stripe, a
         // fresh one where the gateway's API asks for one.
-        var handler = Refusing(19);
+        var handler = Refusing(22);
         var stripe = new StripeClientV1(Http(handler, StripeDefaults.BaseUrl));
         await stripe.CreatePaymentIntentAsync([], default);
         await stripe.CapturePaymentIntentAsync("pi_1", null, default);
@@ -174,7 +189,12 @@ public class IdempotencyKeyTests
         await adyen.CancelAsync("PSP1", new(), default);
         await adyen.RefundAsync("PSP1", new(), default);
 
-        Assert.Equal(19, handler.Requests.Count);
+        var pagarme = new PagarmeClientV5(Http(handler, PagarmeDefaults.V5BaseUrl));
+        await pagarme.CreateOrderAsync(new(), default);
+        await pagarme.CaptureChargeAsync("ch_1", null, default);
+        await pagarme.CancelChargeAsync("ch_1", null, default);
+
+        Assert.Equal(22, handler.Requests.Count);
         Assert.All(Enumerable.Range(0, 4), i => Assert.Null(handler.Header(i, "Idempotency-Key")));
         Assert.True(Guid.TryParse(handler.Header(4, "X-Idempotency-Key"), out _));
         Assert.Null(handler.Header(5, "X-Idempotency-Key"));
@@ -183,6 +203,7 @@ public class IdempotencyKeyTests
         Assert.All(Enumerable.Range(8, 4), i => Assert.True(Guid.TryParse(handler.Header(i, "X-Idempotency-Key"), out _)));
         Assert.All(Enumerable.Range(12, 3), i => Assert.True(Guid.TryParse(handler.Header(i, "x-idempotency-key"), out _)));
         Assert.All(Enumerable.Range(15, 4), i => Assert.True(Guid.TryParse(handler.Header(i, "Idempotency-Key"), out _)));
+        Assert.All(Enumerable.Range(19, 3), i => Assert.Null(handler.Header(i, "Idempotency-Key")));
     }
 
     // Far from the wall clock, so a field computed from it instead could not pass for one computed from this.
@@ -253,20 +274,32 @@ public class IdempotencyKeyTests
         Assert.Equal(adyenFirst, adyenSecond);
         Assert.Contains($"\"reference\":\"{Key}\"", adyenFirst);
         Assert.Contains("2026-01-01T01:00:00", adyenFirst);
+
+        var pagarmeHandler = Refusing(4);
+        var pagarme = new PagarmeProviderV5(new PagarmeClientV5(Http(pagarmeHandler, PagarmeDefaults.V5BaseUrl)), TestMapperFactory.Create());
+        var (orderFirst, orderSecond) = await TwiceAsync(pagarme, pagarmeHandler, Retried(PaymentMethodType.Pix));
+        Assert.Equal(orderFirst, orderSecond);
+        // Pagar.me takes how long the Pix lasts, which is the same whenever it is asked.
+        Assert.Contains("\"expires_in\":3600", orderFirst);
+        var (dueFirst, dueSecond) = await TwiceAsync(pagarme, pagarmeHandler, Retried(PaymentMethodType.Boleto, new DateOnly(2026, 1, 6)));
+        Assert.Equal(dueFirst, dueSecond);
+        Assert.Contains("2026-01-06T23:59:59", dueFirst);
     }
 
     [Fact]
     public async Task A_gateway_without_keys_still_captures_and_cancels_through_the_request()
     {
         var handler = Refusing(2);
-        IPaymentProvider provider = new PagarmeProviderV5(new PagarmeClientV5(Http(handler, PagarmeDefaults.V5BaseUrl)), TestMapperFactory.Create());
+        IPaymentProvider provider = new PagarmeProviderV4(new PagarmeClientV4(Http(handler, PagarmeDefaults.V4BaseUrl), "ak_test"), TestMapperFactory.Create());
 
-        var captured = await provider.Charges.CaptureAsync(new CaptureRequest { ChargeId = "ch_123", Amount = Money.Brl(25.00m), IdempotencyKey = Key });
-        var canceled = await provider.Charges.CancelAsync(new CancelRequest { ChargeId = "ch_123", IdempotencyKey = Key });
+        var captured = await provider.Charges.CaptureAsync(new CaptureRequest { ChargeId = "123", Amount = Money.Brl(25.00m), IdempotencyKey = Key });
+        var canceled = await provider.Charges.CancelAsync(new CancelRequest { ChargeId = "123", IdempotencyKey = Key });
 
         Assert.False(captured.Success);
         Assert.False(canceled.Success);
-        Assert.Contains("ch_123", handler.RequestPaths[0]);
-        Assert.Contains("ch_123", handler.RequestPaths[1]);
+        Assert.Contains("transactions/123/capture", handler.RequestPaths[0]);
+        Assert.Contains("transactions/123/refund", handler.RequestPaths[1]);
+        Assert.Null(handler.Header(0, "Idempotency-Key"));
+        Assert.Null(handler.Header(1, "Idempotency-Key"));
     }
 }

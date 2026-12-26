@@ -62,7 +62,7 @@ public static class Gateways
                 (Pix, Id, Order("order-pix", Pending)),
                 (Boleto, Id, Order("order-boleto", Pending)),
                 (CreditCard, "ch_p4lnAGyU0GT1E9MZ", Order("order-card", Authorized)),
-                (DebitCard, "ch_p4lnAGyU0GT1E9MZ", new Exchange(gateway => gateway.On("POST", "/core/v5/orders", Answer("pagarme-v5/order-card").With("charges[0].payment_method", "debit_card")), Authorized)),
+                (DebitCard, "ch_p4lnAGyU0GT1E9MZ", new Exchange(gateway => gateway.On("POST", "/core/v5/orders", TestCharge.PagarmeOrder("order-card").With("charges[0].payment_method", "debit_card")), Authorized)),
             ],
             Read = new Exchange(gateway => gateway.On("GET", $"/core/v5/charges/{Id}", Answer("pagarme-v5/order-pix").Part("charges[0]")), Pending),
             WholeRefund = new Exchange(gateway => gateway.On("DELETE", $"/core/v5/charges/{Id}", canceled), Refunded),
@@ -70,7 +70,7 @@ public static class Gateways
             Cancel = new Exchange(gateway => gateway.On("DELETE", $"/core/v5/charges/{Id}", canceled.With("last_transaction.status", "voided")), Canceled),
         };
 
-        static Exchange Order(string answer, PaymentStatus status) => new(gateway => gateway.On("POST", "/core/v5/orders", Answer($"pagarme-v5/{answer}")), status);
+        static Exchange Order(string answer, PaymentStatus status) => new(gateway => gateway.On("POST", "/core/v5/orders", TestCharge.PagarmeOrder(answer)), status);
     }
 
     private static GatewayContract PagarmeV4()
