@@ -14,7 +14,6 @@ namespace eQuantic.Payment.Tests.Contract;
 /// </summary>
 public class GatewayContractTests
 {
-    private static readonly Money Total = Money.Brl(150);
     private static readonly Money Part = Money.Brl(5);
 
     public static TheoryData<string> EveryGateway => new(Gateways.All.Select(gateway => gateway.Name));
@@ -45,7 +44,7 @@ public class GatewayContractTests
         var gateway = new DocumentedGateway();
         taken.Exchange?.Answers(gateway);
 
-        var response = await contract.Build(gateway).Charges.CreateAsync(Request(method), CancellationToken.None);
+        var response = await contract.Build(gateway).Charges.CreateAsync(TestCharge.Of(method), CancellationToken.None);
 
         if (taken.Exchange is null)
         {
@@ -150,43 +149,6 @@ public class GatewayContractTests
         Assert.Equal(held.Count, held.Select(provider => provider.Info.Key).Distinct().Count());
     }
 
-    /// <summary>The one request a developer writes. It fills in what every gateway may need, and each takes its part.</summary>
-    internal static CreateChargeRequest Request(PaymentMethodType method, Money? amount = null) => new()
-    {
-        Amount = amount ?? Total,
-        Method = method,
-        Customer = new CustomerRequest
-        {
-            Name = "Gorbadoc Oldbuck",
-            Email = "buyer@example.com",
-            Document = "94271564656",
-            Phone = "5511999998888",
-            Address = new AddressRequest
-            {
-                Line1 = "Avenida Paulista, 1000, Bela Vista",
-                Line2 = "Sala 201",
-                City = "São Paulo",
-                State = "SP",
-                ZipCode = "01310-100",
-                Country = "BR",
-            },
-        },
-        CustomerIpAddress = "203.0.113.7",
-        ReturnUrl = "https://shop.example.com/orders/9",
-        Card = method is PaymentMethodType.CreditCard or PaymentMethodType.DebitCard
-            ? new CardDetails
-            {
-                Token = "tok_test",
-                Brand = "visa",
-                Authentication = new CardAuthentication { Eci = "05", Cavv = "AAABB2gHA1B5EFNjWQcDAAAAAAB=", Version = "2.2.0" },
-            }
-            : null,
-        Description = "Order 9",
-        ReferenceId = "order-9",
-        IdempotencyKey = "attempt-9:create",
-        AttemptedAt = new DateTimeOffset(2026, 12, 26, 12, 0, 0, TimeSpan.Zero),
-    };
-
     private static async Task<(PaymentResponse<T> Response, DocumentedGateway Gateway)> Run<T>(
         GatewayContract contract, Exchange? exchange, Func<IPaymentProvider, Task<PaymentResponse<T>>> call)
     {
@@ -224,7 +186,8 @@ public class GatewayContractTests
                 break;
             case PaymentMethodType.Boleto:
                 Assert.Equal(contract.GivesTheBoletoLine, !string.IsNullOrWhiteSpace(charge.Boleto?.DigitableLine ?? charge.Boleto?.Barcode));
-                Assert.False(string.IsNullOrWhiteSpace(charge.Boleto?.Url ?? charge.Boleto?.PdfUrl));
+                Assert.False(string.IsNullOrWhiteSpace(charge.Boleto?.Url));
+                Assert.Equal(charge.Boleto!.PdfUrl ?? charge.Boleto.Url, charge.Boleto.Url);
                 break;
         }
     }

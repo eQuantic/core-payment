@@ -40,7 +40,11 @@ public sealed class V5CustomerRequestMapper : IMapper<CustomerRequest, V5Custome
             {
                 Line1 = ToLine1(address),
                 Line2 = address.Line2,
-                ZipCode = address.ZipCode,
+
+                // "Apenas numérico": a Brazilian postal code goes without its hyphen.
+                ZipCode = address.Country.Equals("BR", StringComparison.OrdinalIgnoreCase)
+                    ? new string(address.ZipCode.Where(char.IsAsciiDigit).ToArray())
+                    : address.ZipCode,
                 City = address.City,
                 State = address.State,
                 Country = address.Country,

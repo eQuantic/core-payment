@@ -8,10 +8,10 @@ using eQuantic.Payment.MercadoPago.Orders;
 using eQuantic.Payment.MercadoPago.Payments;
 using eQuantic.Payment.Models;
 using eQuantic.Payment.Models.Requests;
-using eQuantic.Payment.PagSeguro;
-using eQuantic.Payment.PagSeguro.Orders;
 using eQuantic.Payment.Pagarme;
 using eQuantic.Payment.Pagarme.V5;
+using eQuantic.Payment.PagSeguro;
+using eQuantic.Payment.PagSeguro.Orders;
 using eQuantic.Payment.Stripe;
 using eQuantic.Payment.Stripe.V1;
 using eQuantic.Payment.Tests.Fakes;
@@ -92,13 +92,24 @@ public class IdempotencyKeyTests
     [Fact]
     public async Task Mercado_Pago_orders_send_the_callers_key_on_every_call()
     {
-        var handler = Refusing(4);
+        // A capture and a refund with an amount read the order first: the amount authorized, and the payment to refund.
+        var order = DocumentedAnswer.Read("mercadopago-orders/order-card").With("total_amount", "25.00").Body;
+        const string Refusal = """{ "message": "refused" }""";
+        var handler = new StubHttpMessageHandler()
+            .EnqueueJson(HttpStatusCode.BadRequest, Refusal)
+            .EnqueueJson(HttpStatusCode.OK, order)
+            .EnqueueJson(HttpStatusCode.BadRequest, Refusal)
+            .EnqueueJson(HttpStatusCode.BadRequest, Refusal)
+            .EnqueueJson(HttpStatusCode.OK, order)
+            .EnqueueJson(HttpStatusCode.BadRequest, Refusal);
         var http = Http(handler, MercadoPagoDefaults.BaseUrl);
         var provider = new MercadoPagoOrdersProvider(new MercadoPagoOrdersClient(http), new MercadoPagoCustomerClient(http), TestMapperFactory.Create());
 
         await FourCallsAsync(provider, "ORD01JQ4S4KY8HWQ6NA5PXB65B3D3", Key);
 
-        Assert.All(Enumerable.Range(0, 4), i => Assert.Equal(Key, handler.Header(i, "X-Idempotency-Key")));
+        var writes = handler.Requests.Index().Where(sent => sent.Item.Method == HttpMethod.Post).ToList();
+        Assert.Equal(4, writes.Count);
+        Assert.All(writes, sent => Assert.Equal(Key, handler.Header(sent.Index, "X-Idempotency-Key")));
     }
 
     [Fact]
@@ -186,7 +197,7 @@ public class IdempotencyKeyTests
             Name = "Maria",
             Email = "maria@example.com",
             Document = "12345678909",
-            Address = new AddressRequest { Line1 = "Av. Paulista, 1000", City = "Sao Paulo", State = "SP", ZipCode = "01310-000" },
+            Address = new AddressRequest { Line1 = "Av. Paulista, 1000, Bela Vista", City = "Sao Paulo", State = "SP", ZipCode = "01310-000" },
         },
         Boleto = dueDate is { } due ? new BoletoDetails { DueDate = due } : null,
         IdempotencyKey = Key,
@@ -224,7 +235,8 @@ public class IdempotencyKeyTests
         var orders = new MercadoPagoOrdersProvider(new MercadoPagoOrdersClient(ordersHttp), new MercadoPagoCustomerClient(ordersHttp), TestMapperFactory.Create());
         var (ordersFirst, ordersSecond) = await TwiceAsync(orders, ordersHandler, Retried(PaymentMethodType.Pix));
         Assert.Equal(ordersFirst, ordersSecond);
-        Assert.Contains("2026-01-01T01:00:00", ordersFirst);
+        // The Orders API takes how long the Pix lasts, which is the same whenever it is asked.
+        Assert.Contains("\"expiration_time\":\"PT1H\"", ordersFirst);
 
         var pagSeguroHandler = Refusing(4);
         var pagSeguro = new PagSeguroOrdersProvider(new PagSeguroOrdersClient(Http(pagSeguroHandler, PagSeguroDefaults.BaseUrl)), TestMapperFactory.Create());

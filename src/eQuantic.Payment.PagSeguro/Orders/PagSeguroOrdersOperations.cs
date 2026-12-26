@@ -1,10 +1,10 @@
-using eQuantic.Payment.PagSeguro.Orders.Mapping;
 using eQuantic.Mapper;
 using eQuantic.Payment.Abstractions;
 using eQuantic.Payment.Http;
 using eQuantic.Payment.Models;
 using eQuantic.Payment.Models.Requests;
 using eQuantic.Payment.Models.Results;
+using eQuantic.Payment.PagSeguro.Orders.Mapping;
 using eQuantic.Payment.PagSeguro.Orders.Models;
 
 namespace eQuantic.Payment.PagSeguro.Orders;

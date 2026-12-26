@@ -1,6 +1,6 @@
 using System.Text.Json;
-using eQuantic.Payment.Http;
 using eQuantic.Payment.Efi.Cobrancas.Models;
+using eQuantic.Payment.Http;
 
 namespace eQuantic.Payment.Efi.Cobrancas;
 

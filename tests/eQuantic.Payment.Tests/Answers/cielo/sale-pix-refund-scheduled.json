@@ -1,0 +1,27 @@
+{
+  "page": "https://docs.cielo.com.br/ecommerce-cielo/reference/devolucao-cielo2",
+  "status": 200,
+  "call": "refund",
+  "body": {
+    "Status": 2,
+    "ReasonCode": 8,
+    "ReasonMessage": "Scheduled",
+    "ProviderReturnCode": "0",
+    "ProviderReturnMessage": "Devolução solicitada com sucesso",
+    "ReturnCode": "0",
+    "ReturnMessage": "Devolução solicitada com sucesso",
+    "AuthorizationCode": "E01027058202412021928yOpJfcc9zLl",
+    "Links": [
+      {
+        "Method": "GET",
+        "Rel": "self",
+        "Href": "https://apiquerysandbox.cieloecommerce.cielo.com.br/1/sales/b8c1b2ea-e06a-4135-9389-8bdbdccacd20"
+      },
+      {
+        "Method": "PUT",
+        "Rel": "void",
+        "Href": "https://apisandbox.cieloecommerce.cielo.com.br/1/sales/b8c1b2ea-e06a-4135-9389-8bdbdccacd20/void"
+      }
+    ]
+  }
+}

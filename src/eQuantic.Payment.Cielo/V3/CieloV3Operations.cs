@@ -1,6 +1,6 @@
-using eQuantic.Payment.Cielo.V3.Mapping;
 using eQuantic.Mapper;
 using eQuantic.Payment.Abstractions;
+using eQuantic.Payment.Cielo.V3.Mapping;
 using eQuantic.Payment.Cielo.V3.Models;
 using eQuantic.Payment.Http;
 using eQuantic.Payment.Models;

@@ -1,6 +1,6 @@
-using eQuantic.Payment.Abstractions;
 using System.Globalization;
 using eQuantic.Mapper;
+using eQuantic.Payment.Abstractions;
 using eQuantic.Payment.Efi.Cobrancas.Models;
 using eQuantic.Payment.Models;
 using eQuantic.Payment.Models.Requests;
@@ -122,6 +122,8 @@ public sealed class EfiCobrancasChargeMapper : IMapper<EfiChargeData, Charge>
 
         // A creation answers the boleto and the card's installments beside the charge; a read, inside its payment.
         var billet = source.Payment?.BankingBillet;
+        var pdf = source.Pdf?.Charge ?? billet?.Pdf?.Charge;
+        var page = source.BilletLink ?? source.Link ?? billet?.Link;
         var card = source.Payment?.CreditCard;
         var line = source.Barcode ?? billet?.Barcode;
         var installments = source.Installments ?? card?.Installments;
@@ -147,7 +149,9 @@ public sealed class EfiCobrancasChargeMapper : IMapper<EfiChargeData, Charge>
                 {
                     Barcode = line,
                     DigitableLine = line,
-                    Url = source.Pdf?.Charge ?? billet?.Pdf?.Charge ?? source.BilletLink ?? source.Link ?? billet?.Link,
+                    Url = pdf ?? page,
+                    PdfUrl = pdf,
+                    HostedUrl = page,
                     DueDate = ParseDate(source.ExpireAt ?? billet?.ExpireAt),
                 }
                 : null,

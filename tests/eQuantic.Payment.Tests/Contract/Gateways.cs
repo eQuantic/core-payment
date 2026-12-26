@@ -12,11 +12,11 @@ using eQuantic.Payment.MercadoPago.Customers;
 using eQuantic.Payment.MercadoPago.Orders;
 using eQuantic.Payment.MercadoPago.Payments;
 using eQuantic.Payment.Models;
-using eQuantic.Payment.PagSeguro;
-using eQuantic.Payment.PagSeguro.Orders;
 using eQuantic.Payment.Pagarme;
 using eQuantic.Payment.Pagarme.V4;
 using eQuantic.Payment.Pagarme.V5;
+using eQuantic.Payment.PagSeguro;
+using eQuantic.Payment.PagSeguro.Orders;
 using eQuantic.Payment.Stripe;
 using eQuantic.Payment.Stripe.V1;
 using eQuantic.Payment.Tests.Fakes;
@@ -197,7 +197,7 @@ public static class Gateways
         const string Id = "660589f1-1076-4c8e-80fd-b001942f8915";
         var pix = Answer("cielo/sale-pix").With("Payment.PaymentId", Id);
         var read = Answer("cielo/sale-pix-paid").With("Payment.PaymentId", Id).With("Payment.Status", 12);
-        var voided = Answer("cielo/sale-voided");
+        var refund = Answer("cielo/sale-pix-refund-scheduled");
 
         return new GatewayContract("cielo@3.0", gateway => new CieloV3Provider(
             new CieloClient(gateway.Client(CieloDefaults.BaseUrl), CieloDefaults.QueryBaseUrl),
@@ -213,9 +213,9 @@ public static class Gateways
                 (DebitCard, "b85bc2ba-c322-41ca-ad43-a306bf816b43", Sale(Answer("cielo/sale-debit"), Paid)),
             ],
             Read = new Exchange(gateway => gateway.On("GET", $"/1/sales/{Id}", read), Pending),
-            WholeRefund = new Exchange(gateway => gateway.On("PUT", $"/1/sales/{Id}/void", voided), Refunded),
-            PartRefund = new Exchange(gateway => gateway.On("PUT", $"/1/sales/{Id}/void", voided.With("Status", 2)), Processing, "?amount=500"),
-            Cancel = new Exchange(gateway => gateway.On("PUT", $"/1/sales/{Id}/void", voided), Canceled),
+            WholeRefund = new Exchange(gateway => gateway.On("PUT", $"/1/sales/{Id}/void", refund), Processing),
+            PartRefund = new Exchange(gateway => gateway.On("PUT", $"/1/sales/{Id}/void", refund), Processing, "?amount=500"),
+            Cancel = new Exchange(gateway => gateway.On("PUT", $"/1/sales/{Id}/void", Answer("cielo/sale-voided")), Canceled),
         };
 
         static Exchange Sale(DocumentedAnswer answer, PaymentStatus status) => new(gateway => gateway.On("POST", "/1/sales/", answer), status);

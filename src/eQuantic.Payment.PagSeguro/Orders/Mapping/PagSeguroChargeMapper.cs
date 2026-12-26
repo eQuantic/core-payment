@@ -56,6 +56,7 @@ public sealed class PagSeguroChargeMapper : IMapper<PagSeguroChargeResponse, Cha
                     Barcode = boleto.Barcode,
                     DigitableLine = boleto.FormattedBarcode ?? boleto.Barcode,
                     Url = FindLink(source.Links, "application/pdf"),
+                    PdfUrl = FindLink(source.Links, "application/pdf"),
                     DueDate = ParseDate(boleto.DueDate),
                 }
                 : null,

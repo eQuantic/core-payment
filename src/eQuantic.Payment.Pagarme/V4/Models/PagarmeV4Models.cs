@@ -1,5 +1,5 @@
-using eQuantic.Payment.Http;
 using System.Text.Json.Serialization;
+using eQuantic.Payment.Http;
 
 namespace eQuantic.Payment.Pagarme.V4.Models;
 

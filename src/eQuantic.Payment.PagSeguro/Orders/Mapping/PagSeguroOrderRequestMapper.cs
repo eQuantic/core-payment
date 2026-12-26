@@ -1,5 +1,5 @@
-using eQuantic.Payment.Abstractions;
 using eQuantic.Mapper;
+using eQuantic.Payment.Abstractions;
 using eQuantic.Payment.Models;
 using eQuantic.Payment.Models.Requests;
 using eQuantic.Payment.PagSeguro.Orders.Models;
