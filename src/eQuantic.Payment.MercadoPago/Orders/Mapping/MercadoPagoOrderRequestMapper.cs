@@ -1,3 +1,4 @@
+using System.Xml;
 using eQuantic.Mapper;
 using eQuantic.Payment.MercadoPago.Orders.Models;
 using eQuantic.Payment.MercadoPago.Payments.Models;
@@ -9,6 +10,9 @@ namespace eQuantic.Payment.MercadoPago.Orders.Mapping;
 /// <summary>Maps the unified <see cref="CreateChargeRequest"/> to a Mercado Pago Orders API request.</summary>
 public sealed class MercadoPagoOrderRequestMapper : IMapper<CreateChargeRequest, MercadoPagoOrderRequest>
 {
+    /// <summary>The most characters the API takes in an order's external reference.</summary>
+    private const int ExternalReferenceLength = 64;
+
     public MercadoPagoOrderRequest? Map(CreateChargeRequest? source)
     {
         if (source is null)
@@ -34,13 +38,11 @@ public sealed class MercadoPagoOrderRequestMapper : IMapper<CreateChargeRequest,
                 break;
 
             case PaymentMethodType.Pix:
-                payment.DateOfExpiration = (source.AttemptedAt ?? DateTimeOffset.UtcNow).Add(source.Pix?.ExpiresIn ?? TimeSpan.FromHours(1));
+                payment.ExpirationTime = XmlConvert.ToString(source.Pix?.ExpiresIn ?? TimeSpan.FromHours(1));
                 break;
 
             case PaymentMethodType.Boleto:
-                payment.DateOfExpiration = source.Boleto?.DueDate is { } due
-                    ? new DateTimeOffset(due.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(-3))
-                    : null;
+                payment.ExpirationTime = source.Boleto?.DueDate is { } due ? DaysUntil(due, source.AttemptedAt) : null;
                 break;
         }
 
@@ -48,10 +50,9 @@ public sealed class MercadoPagoOrderRequestMapper : IMapper<CreateChargeRequest,
         {
             Type = "online",
             TotalAmount = amount,
-            ExternalReference = source.ReferenceId,
+            ExternalReference = ToExternalReference(source),
             ProcessingMode = "automatic",
             CaptureMode = source.Capture ? "automatic" : "manual",
-            Currency = source.Amount.Currency,
             Description = source.Description,
             Transactions = new MercadoPagoOrderTransactionsRequest { Payments = [payment] },
             Payer = MapPayer(source.Customer),
@@ -59,6 +60,36 @@ public sealed class MercadoPagoOrderRequestMapper : IMapper<CreateChargeRequest,
     }
 
     public MercadoPagoOrderRequest? Map(CreateChargeRequest? source, MercadoPagoOrderRequest? destination) => Map(source);
+
+    /// <summary>
+    /// The days from the attempt to the due date, both in Brazil, so a retry sends what the first try sent. The API's
+    /// limits (1 to 30 days) are its own to enforce.
+    /// </summary>
+    private static string DaysUntil(DateOnly due, DateTimeOffset? attemptedAt)
+    {
+        var today = DateOnly.FromDateTime((attemptedAt ?? DateTimeOffset.UtcNow).ToOffset(MercadoPagoConventions.BrazilOffset).DateTime);
+        return XmlConvert.ToString(TimeSpan.FromDays(due.DayNumber - today.DayNumber));
+    }
+
+    /// <summary>
+    /// The API requires a reference on every order. With none in the request, the idempotency key gives it, so a retry
+    /// repeats it; with no key either, a fresh one does.
+    /// </summary>
+    private static string ToExternalReference(CreateChargeRequest source)
+    {
+        if (!string.IsNullOrWhiteSpace(source.ReferenceId))
+        {
+            return source.ReferenceId;
+        }
+
+        if (string.IsNullOrWhiteSpace(source.IdempotencyKey))
+        {
+            return Guid.NewGuid().ToString();
+        }
+
+        var key = source.IdempotencyKey;
+        return string.Concat(key.Take(ExternalReferenceLength).Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '-'));
+    }
 
     private static MercadoPagoOrderPayerRequest? MapPayer(CustomerRequest? customer)
     {
@@ -76,12 +107,15 @@ public sealed class MercadoPagoOrderRequestMapper : IMapper<CreateChargeRequest,
             Identification = MercadoPagoConventions.ToIdentification(customer),
             Phone = MercadoPagoConventions.ToPhone(customer.Phone),
             Address = customer.Address is { } a
-                ? new MercadoPagoPayerAddress
+                ? new MercadoPagoOrderAddress
                 {
                     ZipCode = a.ZipCode,
-                    StreetName = a.Line1,
+                    StreetName = a.Street,
+                    StreetNumber = a.NumberOrNone,
+                    Neighborhood = a.Neighborhood,
+                    State = a.State,
                     City = a.City,
-                    FederalUnit = a.State,
+                    Complement = a.Line2,
                 }
                 : null,
         };

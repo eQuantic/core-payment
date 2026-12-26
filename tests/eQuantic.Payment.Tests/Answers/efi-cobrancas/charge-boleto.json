@@ -1,0 +1,25 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-cobrancas/boleto",
+  "status": 200,
+  "call": "create",
+  "body": {
+    "code": 200,
+    "data": {
+      "barcode": "00000.00000 00000.000000 00000.000000 0 00000000000000",
+      "pix": {
+        "qrcode": "00020101021226990014BR.GOV.BCB.PIX2577qrcodes-pix.gerencianet.com.br/bolix/v2/cobv/0000000000000000000000000000GERENCIANET SA6010OURO PRETO62070503***63047CB1",
+        "qrcode_image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmc vMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjZmZmZmZmIiBkPSJNMCAwaDQ1djQ1SD..."
+      },
+      "link": "link_https_para_acesso_o_bolix",
+      "billet_link": "link_https_para_acesso_o_bolix",
+      "pdf": {
+        "charge": "link_https_do_pdf_da_cobranca"
+      },
+      "expire_at": "2023-12-15",
+      "charge_id": 511823,
+      "status": "waiting",
+      "total": 5990,
+      "payment": "banking_billet"
+    }
+  }
+}

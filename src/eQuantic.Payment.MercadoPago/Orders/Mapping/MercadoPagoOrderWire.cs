@@ -16,7 +16,7 @@ internal static class MercadoPagoOrderWire
     public static (string Id, string Type) ToPaymentMethod(PaymentMethodType method, string? cardBrand) => method switch
     {
         PaymentMethodType.Pix => ("pix", "bank_transfer"),
-        PaymentMethodType.Boleto => ("bolbradesco", "ticket"),
+        PaymentMethodType.Boleto => ("boleto", "ticket"),
         PaymentMethodType.CreditCard => (cardBrand ?? string.Empty, "credit_card"),
         PaymentMethodType.DebitCard => (cardBrand ?? string.Empty, "debit_card"),
         _ => throw new ArgumentOutOfRangeException(nameof(method)),

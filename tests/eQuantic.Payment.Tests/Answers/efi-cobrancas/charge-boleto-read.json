@@ -1,0 +1,71 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-cobrancas/boleto",
+  "status": 200,
+  "call": "read",
+  "body": {
+    "code": 200,
+    "data": {
+      "charge_id": 1234567,
+      "total": 8900,
+      "status": "waiting",
+      "custom_id": null,
+      "created_at": "2022-10-31 10:18:21",
+      "notification_url": null,
+      "items": [
+        {
+          "name": "Meu Produto",
+          "value": 8900,
+          "amount": 1
+        }
+      ],
+      "history": [
+        {
+          "message": "Cobrança criada",
+          "created_at": "2222-10-31 10:18:21"
+        },
+        {
+          "message": "Pagamento via boleto aguardando confirmação",
+          "created_at": "2022-10-31 10:19:05"
+        }
+      ],
+      "customer": {
+        "name": "Gorbadoc Oldbuck",
+        "cpf": "94271564656",
+        "email": "buyer@example.com",
+        "phone_number": "5144916523",
+        "address": {
+          "street": "Avenida Juscelino Kubitschek",
+          "number": "909",
+          "complement": null,
+          "neighborhood": "Bauxita",
+          "city": "Ouro Preto",
+          "state": "MG",
+          "zipcode": "35400000"
+        }
+      },
+      "payment": {
+        "method": "banking_billet",
+        "created_at": "2022-10-31 10:19:05",
+        "message": "Usando o atributo message , este conteúdo é exibido no campo OBSERVAÇÃO da cobrança emitida via API e também no campo OBSERVAÇÃO DO VENDEDOR nos e-mails de cobrança enviados ao cliente É possível utilizar até 4 linhas de conteúdo , com no máximo 100 caracteres por linha Essa mensagem poderá ser vista nos e-mails relacionados à cobrança , no boleto ou carnê",
+        "banking_billet": {
+          "barcode": "00000.00000 00000.000000 00000.000000 0 00000000000000",
+          "pix": {
+            "qrcode": "00020101021226990014BR.GOV.BCB.PIX2577qrcodes-pix.gerencianet.com.br/bolix/v2/cobv/0000000000000000000000000000GERENCIANET SA6010OURO PRETO62070503***63047CB1",
+            "qrcode_image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmc vMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NSA0NSIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj48cGF0aCBmaWxsPSIjZmZmZmZmIiBkPSJNMCAwaDQ1djQ1SD..."
+          },
+          "link": "link_https_para_acesso_ao_boleto",
+          "pdf": {
+            "charge": "link_https_do_pdf_da_cobranca"
+          },
+          "expire_at": "2023-12-30",
+          "configurations": {
+            "days_to_write_off": 40,
+            "interest_type": "daily",
+            "interest": 33,
+            "fine": 200
+          }
+        }
+      }
+    }
+  }
+}

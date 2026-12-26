@@ -80,6 +80,9 @@ public sealed class V5CreditCardPaymentRequest
 
     /// <summary><c>first</c> | <c>subsequent</c>.</summary>
     public string? RecurrenceCycle { get; set; }
+
+    /// <summary>Required when the transaction was authenticated with 3-D Secure.</summary>
+    public V5CardAuthenticationRequest? Authentication { get; set; }
 }
 
 public sealed class V5DebitCardPaymentRequest

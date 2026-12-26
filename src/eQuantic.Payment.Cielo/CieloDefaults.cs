@@ -12,6 +12,15 @@ public static class CieloDefaults
     /// <summary>Production query host (consult via GET).</summary>
     public const string QueryBaseUrl = "https://apiquery.cieloecommerce.cielo.com.br/";
 
+    /// <summary>
+    /// The <c>Payment.Provider</c> of a Pix: the integration Cielo has required of new stores since September 2025, and
+    /// the one that takes an expiry.
+    /// </summary>
+    public const string PixProvider = "Cielo2";
+
+    /// <summary>The <c>Payment.Provider</c> of a Pix in Cielo's sandbox.</summary>
+    public const string SandboxPixProvider = "Simulado";
+
     /// <summary>Named <c>HttpClient</c> registration key for the API 3.0 client.</summary>
     public const string V3HttpClientName = "eQuantic.Payment.Cielo.V3";
 

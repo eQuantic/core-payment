@@ -1,0 +1,145 @@
+{
+  "page": "https://developer.pagbank.com.br/reference/criar-pagar-pedido-com-boleto",
+  "status": 201,
+  "call": "create",
+  "body": {
+    "id": "ORDE_2FAC517E-0969-4D10-BF5F-601CBA2D1063",
+    "reference_id": "my_order_28",
+    "created_at": "2025-09-16T11:29:44.145-03:00",
+    "customer": {
+      "name": "Customer Teste Samara",
+      "email": "jose@silva.com",
+      "tax_id": "10642432074",
+      "phones": [
+        {
+          "type": "MOBILE",
+          "country": "55",
+          "area": "34",
+          "number": "999999998"
+        }
+      ]
+    },
+    "items": [
+      {
+        "reference_id": "referencia do item",
+        "name": "nome do item",
+        "quantity": 1,
+        "unit_amount": 50
+      }
+    ],
+    "shipping": {
+      "address": {
+        "street": "Avenida Brigadeiro Faria Lima",
+        "number": "1384",
+        "complement": "AP 77",
+        "locality": "Pinheiros",
+        "city": "Sao Paulo",
+        "region_code": "SP",
+        "country": "BRA",
+        "postal_code": "01452002"
+      }
+    },
+    "charges": [
+      {
+        "id": "CHAR_60269EC9-9723-444D-AA49-C42813AF9613",
+        "reference_id": "de55d23d-4ec3-4f53-9479-7fd1789184c7",
+        "status": "WAITING",
+        "created_at": "2025-09-16T11:29:44.356-03:00",
+        "description": "Boleto de fatura",
+        "amount": {
+          "value": 34343,
+          "currency": "BRL",
+          "summary": {
+            "total": 34343,
+            "paid": 0,
+            "refunded": 0
+          }
+        },
+        "payment_instructions": {
+          "fine": {
+            "date": "2025-10-21",
+            "value": 200
+          },
+          "interest": {
+            "date": "2025-10-21",
+            "value": 200
+          },
+          "discounts": [
+            {
+              "due_date": "2025-10-20",
+              "value": 500
+            }
+          ]
+        },
+        "payment_response": {
+          "code": "20000",
+          "message": "SUCESSO"
+        },
+        "payment_method": {
+          "type": "BOLETO",
+          "boleto": {
+            "id": "6DD9494E-463C-4689-9436-AA3ADA873214",
+            "barcode": "08197081080010000001701152240436612400000034343",
+            "formatted_barcode": "08197.08108 00100.000017 01152.240436 6 12400000034343",
+            "due_date": "2025-10-20",
+            "instruction_lines": {
+              "line_1": "Pagamento ate a data de vencimento",
+              "line_2": "teste linha 2"
+            },
+            "holder": {
+              "name": "Joao Silva",
+              "tax_id": "07578643096",
+              "email": "email@gmail.com",
+              "address": {
+                "region": "SP",
+                "city": "São Paulo",
+                "postal_code": "04750001",
+                "street": "RUA DOUTOR ANTONIO BENTO",
+                "number": "123",
+                "locality": "Santo Amaro",
+                "country": "Brasil",
+                "region_code": "SP"
+              }
+            },
+            "days_until_expiration": 45
+          }
+        },
+        "links": [
+          {
+            "rel": "SELF",
+            "href": "https://boleto.pagseguro.com.br/6dd9494e-463c-4689-9436-aa3ada873214.pdf",
+            "media": "application/pdf",
+            "type": "GET"
+          },
+          {
+            "rel": "SELF",
+            "href": "https://boleto.pagseguro.com.br/6dd9494e-463c-4689-9436-aa3ada873214.png",
+            "media": "image/png",
+            "type": "GET"
+          },
+          {
+            "rel": "SELF",
+            "href": "https://api.pagseguro.com/charges/CHAR_60269EC9-9723-444D-AA49-C42813AF9613",
+            "media": "application/json",
+            "type": "GET"
+          }
+        ]
+      }
+    ],
+    "notification_urls": [],
+    "links": [
+      {
+        "rel": "SELF",
+        "href": "https://api.pagseguro.com/orders/ORDE_2FAC517E-0969-4D10-BF5F-601CBA2D1063",
+        "media": "application/json",
+        "type": "GET"
+      },
+      {
+        "rel": "PAY",
+        "href": "https://api.pagseguro.com/orders/ORDE_2FAC517E-0969-4D10-BF5F-601CBA2D1063/pay",
+        "media": "application/json",
+        "type": "POST"
+      }
+    ]
+  }
+}

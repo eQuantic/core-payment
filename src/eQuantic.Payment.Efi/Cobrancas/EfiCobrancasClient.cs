@@ -20,9 +20,11 @@ public class EfiCobrancasClient(HttpClient httpClient, EfiTokenProvider tokenPro
     public Task<ApiResult<EfiOneStepResponse>> GetChargeAsync(string chargeId, CancellationToken cancellationToken = default)
         => SendAuthedAsync<EfiOneStepResponse>(HttpMethod.Get, $"v1/charge/{chargeId}", null, cancellationToken);
 
+    /// <summary>Cancels a charge. The answer is <c>{ "code": 200 }</c>, with nothing about the charge.</summary>
     public Task<ApiResult<EfiOneStepResponse>> CancelChargeAsync(string chargeId, CancellationToken cancellationToken = default)
         => SendAuthedAsync<EfiOneStepResponse>(HttpMethod.Put, $"v1/charge/{chargeId}/cancel", null, cancellationToken);
 
-    public Task<ApiResult<EfiOneStepResponse>> RefundChargeAsync(string chargeId, CancellationToken cancellationToken = default)
-        => SendAuthedAsync<EfiOneStepResponse>(HttpMethod.Put, $"v1/charge/{chargeId}/refund", null, cancellationToken);
+    /// <summary>Refunds a card charge, whole when <paramref name="request"/> has no amount. A boleto has no refund there.</summary>
+    public Task<ApiResult<EfiCardRefundResponse>> RefundCardAsync(string chargeId, EfiCardRefundRequest request, CancellationToken cancellationToken = default)
+        => SendAuthedAsync<EfiCardRefundResponse>(HttpMethod.Post, $"v1/charge/card/{chargeId}/refund", request, cancellationToken);
 }

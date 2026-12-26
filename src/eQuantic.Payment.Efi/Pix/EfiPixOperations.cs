@@ -24,6 +24,7 @@ internal sealed class EfiPixOperations(EfiPixClient client, ProviderInfo info, I
         {
             return PaymentResponse<Charge>.Fail(info, new PaymentError
             {
+                Code = UnsupportedPaymentMethodType.Code,
                 Message = "The Efí Pix API only supports PIX. Register the 'cobrancas' version for boleto/credit card.",
             });
         }

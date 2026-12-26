@@ -1,0 +1,22 @@
+{
+  "page": "https://www.mercadopago.com.br/developers/pt/reference/online-payments/checkout-api/refund-order/post",
+  "status": 201,
+  "call": "refund",
+  "body": {
+    "id": "ORD01J49MMW3SSBK5PSV3DFR32959",
+    "status": "processed",
+    "status_detail": "refunded",
+    "transactions": {
+      "refunds": [
+        {
+          "id": "REF01J49MMW3SSBK5PSV3DFR32959",
+          "transaction_id": "PAY01JEVQM06WDW16MAQ8B5SC0MSC",
+          "reference_id": "01JEVQM899NWSQC4FYWWW7KTF9",
+          "amount": "24.50",
+          "status": "processed",
+          "e2e_id": "PIXE18236120202509281610s04cf5a1234"
+        }
+      ]
+    }
+  }
+}

@@ -17,6 +17,11 @@ internal sealed class PagarmeV5ChargeOperations(PagarmeClientV5 client, Provider
             return UnsupportedPaymentMethodType.Refuse(info, request.Method);
         }
 
+        if (request.CustomerId is null && request.Customer is null)
+        {
+            return MissingPaymentData.Refuse<Charge>(info, $"{nameof(CreateChargeRequest)}.{nameof(CreateChargeRequest.Customer)}", "or the id of a customer it has");
+        }
+
         var order = mappers.GetMapper<CreateChargeRequest, V5OrderRequest>().Map(request)!;
         var result = await client.CreateOrderAsync(order, cancellationToken).ConfigureAwait(false);
         return MapOrder(result);

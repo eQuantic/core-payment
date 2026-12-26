@@ -1,0 +1,32 @@
+{
+  "page": "https://docs.cielo.com.br/ecommerce-cielo/reference/consulta-cielo2",
+  "status": 200,
+  "call": "read",
+  "body": {
+    "MerchantOrderId": "********************************",
+    "AcquirerOrderId": "********************************",
+    "Customer": {
+      "Name": "Aline de Souza",
+      "Identity": "***********",
+      "Address": {}
+    },
+    "Payment": {
+      "Installments": 1,
+      "PaymentId": "********-****-****-****-************",
+      "EndToEndId": "E010...",
+      "Type": "Pix",
+      "Amount": 457,
+      "ReceivedDate": "2024-12-02 11:15:39",
+      "Currency": "BRL",
+      "Country": "BRA",
+      "Status": 2,
+      "Links": [
+        {
+          "Method": "GET",
+          "Rel": "self",
+          "Href": "https://apiquerysandbox.cieloecommerce.cielo.com.br/1/sales/660589f1-1076-4c8e-80fd-b001942f8915"
+        }
+      ]
+    }
+  }
+}

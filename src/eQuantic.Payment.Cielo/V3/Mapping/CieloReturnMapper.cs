@@ -8,11 +8,12 @@ namespace eQuantic.Payment.Cielo.V3.Mapping;
 
 /// <summary>
 /// Maps the flat capture/void response to the unified <see cref="Charge"/>. That response carries only the
-/// resulting status and acquirer codes (no id/amount), so the operations layer injects the known charge id
-/// and captured amount afterwards.
+/// resulting status and acquirer codes, so the charge id and the amount come from the context.
 /// </summary>
-public sealed class CieloReturnMapper : IMapper<CieloReturnResponse, Charge>
+public sealed class CieloReturnMapper : IMapper<CieloReturnResponse, Charge, CieloReturnContext>
 {
+    public CieloReturnContext? Context { get; set; }
+
     public Charge? Map(CieloReturnResponse? source)
     {
         if (source is null)
@@ -22,10 +23,12 @@ public sealed class CieloReturnMapper : IMapper<CieloReturnResponse, Charge>
 
         return new Charge
         {
-            Id = string.Empty,
-            Status = CieloStatusMapper.FromCode(source.Status),
+            Id = Context?.ChargeId ?? string.Empty,
+            Status = Context is { IsVoid: true } && source.Status == 2
+                ? PaymentStatus.Processing
+                : CieloStatusMapper.FromCode(source.Status),
             ProviderStatus = source.Status.ToString(CultureInfo.InvariantCulture),
-            Amount = Money.FromCents(0),
+            Amount = Context?.Amount ?? Money.FromCents(0),
             Method = PaymentMethodType.CreditCard,
             Card = string.IsNullOrEmpty(source.AuthorizationCode)
                 ? null

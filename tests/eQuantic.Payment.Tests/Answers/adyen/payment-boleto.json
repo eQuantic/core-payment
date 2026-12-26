@@ -1,0 +1,24 @@
+{
+  "page": "https://docs.adyen.com/payment-methods/boleto-bancario/api-only",
+  "status": 200,
+  "call": "create",
+  "body": {
+    "pspReference": "881571921030827A",
+    "resultCode": "PresentToShopper",
+    "action": {
+      "downloadUrl": "https://test.adyen.com/hpp/generationBoleto.shtml?data=BQABAQ..",
+      "expiresAt": "2019-10-30T00:00:00",
+      "initialAmount": {
+        "currency": "BRL",
+        "value": 1000
+      },
+      "paymentMethodType": "boletobancario",
+      "reference": "03399.33335 33887.192103 30827.201028 9 80580000001000",
+      "totalAmount": {
+        "currency": "BRL",
+        "value": 1000
+      },
+      "type": "voucher"
+    }
+  }
+}

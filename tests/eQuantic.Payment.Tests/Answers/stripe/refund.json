@@ -1,0 +1,31 @@
+{
+  "page": "https://docs.stripe.com/api/refunds/object",
+  "note": "The page's example with the values it documents for BRL.",
+  "status": 200,
+  "call": "refund",
+  "body": {
+    "id": "re_1Nispe2eZvKYlo2Cd31jOCgZ",
+    "object": "refund",
+    "amount": 15000,
+    "balance_transaction": "txn_1Nispe2eZvKYlo2CYezqFhEx",
+    "charge": "ch_1NirD82eZvKYlo2CIvbtLWuY",
+    "created": 1692942318,
+    "currency": "brl",
+    "destination_details": {
+      "card": {
+        "reference": "123456789012",
+        "reference_status": "available",
+        "reference_type": "acquirer_reference_number",
+        "type": "refund"
+      },
+      "type": "card"
+    },
+    "metadata": {},
+    "payment_intent": "pi_3MtwBwLkdIwHu7ix28a3tqPa",
+    "reason": null,
+    "receipt_number": null,
+    "source_transfer_reversal": null,
+    "status": "succeeded",
+    "transfer_reversal": null
+  }
+}

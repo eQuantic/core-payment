@@ -48,6 +48,13 @@ public class AdyenClientV71(HttpClient httpClient) : PaymentHttpClientBase(httpC
     public Task<ApiResult<AdyenModificationResponse>> RefundAsync(string pspReference, AdyenRefundRequest request, string? idempotencyKey, CancellationToken cancellationToken)
         => SendIdempotentJsonAsync<AdyenModificationResponse>(HttpMethod.Post, $"{VersionSegment}/payments/{pspReference}/refunds", request, idempotencyKey, cancellationToken);
 
+    /// <summary>
+    /// Reverses a payment whole (<c>POST /v71/payments/{pspReference}/reversals</c>): refunds it when it was captured,
+    /// cancels it when it was not. Takes no amount. Asynchronous; returns a "received" ack.
+    /// </summary>
+    public Task<ApiResult<AdyenModificationResponse>> ReverseAsync(string pspReference, AdyenReversalRequest request, string? idempotencyKey = null, CancellationToken cancellationToken = default)
+        => SendIdempotentJsonAsync<AdyenModificationResponse>(HttpMethod.Post, $"{VersionSegment}/payments/{pspReference}/reversals", request, idempotencyKey, cancellationToken);
+
     private Task<ApiResult<TResponse>> SendIdempotentJsonAsync<TResponse>(HttpMethod method, string path, object? body, string? idempotencyKey, CancellationToken cancellationToken)
     {
         var request = new HttpRequestMessage(method, path);

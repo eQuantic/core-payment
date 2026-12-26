@@ -1,0 +1,12 @@
+{
+  "page": "https://docs.adyen.com/online-payments/reversal",
+  "status": 201,
+  "call": "refund",
+  "body": {
+    "merchantAccount": "ADYEN_MERCHANT_ACCOUNT",
+    "paymentPspReference": "VK9DRSLLRCQ2WN82",
+    "pspReference": "TF995R5G6L2GWR82",
+    "reference": "YOUR_UNIQUE_REFERENCE",
+    "status": "received"
+  }
+}

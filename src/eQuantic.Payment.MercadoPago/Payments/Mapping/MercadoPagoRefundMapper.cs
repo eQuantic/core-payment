@@ -16,7 +16,7 @@ public sealed class MercadoPagoRefundMapper : IMapper<MercadoPagoRefundResponse,
                 Id = source.Id.ToString(),
                 ChargeId = source.PaymentId.ToString(),
                 Amount = Money.FromDecimal(source.Amount),
-                Status = MercadoPagoStatusMapper.FromPayments(source.Status),
+                Status = MercadoPagoStatusMapper.RefundFromPayments(source.Status),
                 ProviderStatus = source.Status,
                 CreatedAt = source.DateCreated,
             };

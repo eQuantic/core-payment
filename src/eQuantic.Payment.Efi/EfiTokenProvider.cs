@@ -20,6 +20,8 @@ public sealed class EfiTokenProvider(HttpClient httpClient, string clientId, str
     private string? _token;
     private DateTimeOffset _expiresAt;
 
+    /// <summary>The current token, or a new one.</summary>
+    /// <exception cref="EfiAuthenticationException">Efí refused to give one.</exception>
     public async Task<string> GetTokenAsync(CancellationToken cancellationToken = default)
     {
         if (_token is not null && DateTimeOffset.UtcNow < _expiresAt)
@@ -42,7 +44,10 @@ public sealed class EfiTokenProvider(HttpClient httpClient, string clientId, str
 
             using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
             var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new EfiAuthenticationException(response.StatusCode, body);
+            }
 
             var token = JsonSerializer.Deserialize<EfiTokenResponse>(body, JsonOptions)
                 ?? throw new InvalidOperationException("Efí returned an empty token response.");

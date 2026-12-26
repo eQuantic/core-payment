@@ -10,6 +10,13 @@ public sealed class Refund
 
     public Money? Amount { get; init; }
 
+    /// <summary>
+    /// What became of the refund, the same on every gateway: <see cref="PaymentStatus.Refunded"/> once the customer has
+    /// the money back, all of it or a part, whether the gateway returned it or voided the sale;
+    /// <see cref="PaymentStatus.Processing"/> while the gateway has accepted it and not finished;
+    /// <see cref="PaymentStatus.Failed"/> when it was refused; <see cref="PaymentStatus.Canceled"/> when the refund
+    /// itself was canceled. That only a part was refunded is in <see cref="Amount"/> and in the charge's own status.
+    /// </summary>
     public PaymentStatus Status { get; init; }
 
     /// <summary>Provider's original status string, before normalization.</summary>

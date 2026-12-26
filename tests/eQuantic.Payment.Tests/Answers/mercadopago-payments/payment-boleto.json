@@ -1,0 +1,118 @@
+{
+  "page": "https://www.mercadopago.com.br/developers/pt/docs/checkout-api-payments/integration-configuration/other-payment-methods",
+  "status": 201,
+  "call": "create",
+  "body": {
+    "id": 20359978,
+    "date_created": "2019-07-10T14:47:58.000Z",
+    "date_approved": null,
+    "date_last_updated": "2019-07-10T14:47:58.000Z",
+    "date_of_expiration": "",
+    "money_release_date": null,
+    "operation_type": "",
+    "issuer_id": 25,
+    "payment_method_id": "bolbradesco",
+    "payment_type_id": "ticket",
+    "status": "pending",
+    "status_detail": "pending_waiting_payment",
+    "currency_id": "BRL",
+    "description": "Point Mini a maquininha que dá o dinheiro de suas vendas na hora.",
+    "live_mode": false,
+    "sponsor_id": "",
+    "authorization_code": "",
+    "money_release_schema": "",
+    "taxes_amount": 0,
+    "counter_currency": "",
+    "shipping_amount": 0,
+    "pos_id": "",
+    "store_id": "",
+    "collector_id": 448876418,
+    "payer": {
+      "id": 123,
+      "email": "test_payer@example.com",
+      "identification": {
+        "number": "19119119100",
+        "type": "CPF"
+      },
+      "type": "customer"
+    },
+    "metadata": {},
+    "additional_info": {
+      "items": [
+        {
+          "id": "PR0001",
+          "title": "Point Mini",
+          "description": "Producto Point para cobros con tarjetas mediante bluetooth",
+          "picture_url": "https://http2.mlstatic.com/resources/frontend/statics/growth-sellers-landings/device-mlb-point-i_medium2x.png",
+          "category_id": "electronics",
+          "quantity": 1,
+          "unit_price": "24.50"
+        }
+      ],
+      "payer": {
+        "registration_date": "2019-01-01T15:01:01.000Z"
+      },
+      "shipments": {
+        "receiver_address": {
+          "street_name": "Av das Nacoes Unidas",
+          "street_number": "3003",
+          "zip_code": "06233-903",
+          "city_name": "Osasco",
+          "state_name": "SP"
+        }
+      }
+    },
+    "external_reference": "MP0001",
+    "transaction_amount": "24.50",
+    "transaction_amount_refunded": 50,
+    "coupon_amount": 15,
+    "differential_pricing_id": "",
+    "deduction_schema": "",
+    "transaction_details": {
+      "net_received_amount": 0,
+      "total_paid_amount": 100,
+      "overpaid_amount": 0,
+      "external_resource_url": "https://www.mercadopago.com/mla/payments/ticket/helper?payment_id=123456789&payment_method_reference_id= 123456789&caller_id=123456",
+      "installment_amount": 0,
+      "financial_institution": null,
+      "payment_method_reference_id": "1234567890"
+    },
+    "fee_details": [
+      {
+        "type": "coupon_fee",
+        "amount": "11.20",
+        "fee_payer": "payer"
+      }
+    ],
+    "captured": false,
+    "binary_mode": false,
+    "call_for_authorize_id": "",
+    "statement_descriptor": "MercadoPago",
+    "installments": 1,
+    "card": {
+      "id": null,
+      "first_six_digits": null,
+      "last_four_digits": 5682,
+      "expiration_month": null,
+      "expiration_year": null,
+      "date_created": null,
+      "date_last_updated": null,
+      "cardholder": {
+        "name": null,
+        "identification": {
+          "number": "19119119100",
+          "type": "CPF"
+        }
+      }
+    },
+    "notification_url": "https://www.suaurl.com/notificacoes/",
+    "processing_mode": "aggregator",
+    "merchant_account_id": "",
+    "acquirer": "",
+    "merchant_number": "",
+    "point_of_interaction": {
+      "type": "UNSPECIFIED"
+    }
+  },
+  "note": "The page shows the fields a boleto changes in the answer. The others are those of the reference's one whole example."
+}

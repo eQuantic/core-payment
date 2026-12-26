@@ -20,6 +20,11 @@ internal sealed class MercadoPagoOrdersOperations(MercadoPagoOrdersClient client
             return UnsupportedPaymentMethodType.Refuse(info, request.Method);
         }
 
+        if (MercadoPagoRequirements.MissingFromOrder(request) is { } part)
+        {
+            return MissingPaymentData.Refuse<Charge>(info, part, MercadoPagoRequirements.Purpose(request.Method));
+        }
+
         var body = mappers.GetMapper<CreateChargeRequest, MercadoPagoOrderRequest>().Map(request)!;
         var result = await client.CreateOrderAsync(body, request.IdempotencyKey, cancellationToken).ConfigureAwait(false);
         return MapCharge(result);
@@ -34,9 +39,26 @@ internal sealed class MercadoPagoOrdersOperations(MercadoPagoOrdersClient client
     public Task<PaymentResponse<Charge>> CaptureAsync(string chargeId, Money? amount = null, CancellationToken cancellationToken = default)
         => CaptureAsync(new CaptureRequest { ChargeId = chargeId, Amount = amount }, cancellationToken);
 
-    /// <remarks>The Orders API captures what was authorized; it takes no amount.</remarks>
+    /// <remarks>
+    /// The Orders API captures what was authorized and takes no amount, so one is compared with it first, and any other is refused.
+    /// </remarks>
     public async Task<PaymentResponse<Charge>> CaptureAsync(CaptureRequest request, CancellationToken cancellationToken = default)
     {
+        if (request.Amount is { } asked)
+        {
+            var order = await client.GetOrderAsync(request.ChargeId, cancellationToken).ConfigureAwait(false);
+            if (!order.IsSuccess || order.Data is null)
+            {
+                return PaymentResponse<Charge>.Fail(info, MercadoPagoErrorMapper.ToError(order), order.RawBody);
+            }
+
+            var authorized = Money.FromDecimal(MercadoPagoOrderWire.ParseAmount(order.Data.TotalAmount), asked.Currency);
+            if (asked != authorized)
+            {
+                return PartialCapture.Refuse(info, asked, authorized);
+            }
+        }
+
         var result = await client.CaptureOrderAsync(request.ChargeId, request.IdempotencyKey, cancellationToken).ConfigureAwait(false);
         return MapCharge(result);
     }
@@ -52,7 +74,27 @@ internal sealed class MercadoPagoOrdersOperations(MercadoPagoOrdersClient client
 
     async Task<PaymentResponse<Refund>> IRefundOperations.CreateAsync(RefundRequest request, CancellationToken cancellationToken)
     {
-        var body = new MercadoPagoOrderRefundRequest { Amount = request.Amount is { } a ? MercadoPagoOrderWire.ToAmount(a.Amount) : null };
+        // A full refund has no body. A partial one names the payment inside the order, which only the order says.
+        MercadoPagoOrderRefundRequest? body = null;
+        if (request.Amount is { } amount)
+        {
+            var order = await client.GetOrderAsync(request.ChargeId, cancellationToken).ConfigureAwait(false);
+            if (!order.IsSuccess || order.Data is null)
+            {
+                return PaymentResponse<Refund>.Fail(info, MercadoPagoErrorMapper.ToError(order), order.RawBody);
+            }
+
+            if (order.Data.Transactions?.Payments?.FirstOrDefault()?.Id is not { Length: > 0 } paymentId)
+            {
+                return PaymentResponse<Refund>.Fail(info, new PaymentError { Message = $"Order '{request.ChargeId}' has no payment to refund." }, order.RawBody);
+            }
+
+            body = new MercadoPagoOrderRefundRequest
+            {
+                Transactions = [new MercadoPagoOrderRefundTransactionRequest { Id = paymentId, Amount = MercadoPagoOrderWire.ToAmount(amount.Amount) }],
+            };
+        }
+
         var result = await client.RefundOrderAsync(request.ChargeId, body, request.IdempotencyKey, cancellationToken).ConfigureAwait(false);
         if (!result.IsSuccess || result.Data is null)
         {

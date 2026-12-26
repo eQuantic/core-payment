@@ -1,0 +1,108 @@
+{
+  "page": "https://docs.pagar.me/reference/capturar-cobran%C3%A7a",
+  "status": 200,
+  "call": "capture",
+  "body": {
+    "id": "ch_WOoyJ6u3kUzGyj46",
+    "code": "G11LT7MHVL",
+    "gateway_id": "3910377",
+    "amount": 100,
+    "paid_amount": 100,
+    "status": "paid",
+    "currency": "BRL",
+    "payment_method": "credit_card",
+    "paid_at": "2018-07-11T17:08:54Z",
+    "canceled_at": "2018-07-11T17:09:04Z",
+    "created_at": "2018-07-11T17:08:52Z",
+    "updated_at": "2018-07-11T17:09:04Z",
+    "customer": {
+      "id": "cus_OXr6LKGhwruEE1mj",
+      "name": "Tony Stark",
+      "email": "89d47975-5fb2-4452-8044-7c3be5718d53@avengers.com",
+      "delinquent": false,
+      "created_at": "2018-07-11T17:08:51Z",
+      "updated_at": "2018-07-11T17:08:51Z",
+      "phones": {}
+    },
+    "last_transaction": {
+      "id": "tran_p6yAVj8S8szqAB4d",
+      "transaction_type": "credit_card",
+      "gateway_id": "3910377",
+      "amount": 100,
+      "status": "captured",
+      "success": true,
+      "acquirer_name": "pagarme",
+      "acquirer_tid": "3910377",
+      "acquirer_nsu": "3910377",
+      "acquirer_return_code": "0000",
+      "operation_type": "cancel",
+      "card": {
+        "id": "card_Rp2BADgtNmSpY5oW",
+        "first_six_digits": "401118",
+        "last_four_digits": "5580",
+        "brand": "Visa",
+        "holder_name": "Tony Stark",
+        "exp_month": 1,
+        "exp_year": 2020,
+        "status": "active",
+        "type": "credit",
+        "created_at": "2018-07-11T17:08:52Z",
+        "updated_at": "2018-07-11T17:08:52Z"
+      },
+      "created_at": "2018-07-11T17:09:00Z",
+      "updated_at": "2018-07-11T17:09:00Z",
+      "gateway_response": {
+        "code": "200"
+      },
+      "split": [
+        {
+          "id": "sr_R2qmlNaViJiLQAwg",
+          "type": "percentage",
+          "gateway_id": "sr_ck5gvkaia0061q36dfxqmrh1j",
+          "amount": 50,
+          "recipient": {
+            "id": "rp_5yGwpMGckBHVYmb6",
+            "name": "First recipient",
+            "email": "first_recipient@pagar.me",
+            "document": "12728994706",
+            "description": "Descrição do recebedor 1",
+            "type": "individual",
+            "status": "active",
+            "created_at": "2020-01-02T20:23:14Z",
+            "updated_at": "2020-01-02T20:23:14Z"
+          },
+          "options": {
+            "liable": true,
+            "charge_processing_fee": true,
+            "charge_remainder_fee": true
+          }
+        },
+        {
+          "id": "sr_yrkGYXw0ijuaxAX8",
+          "type": "percentage",
+          "gateway_id": "sr_ck5gvkaia0062q36dioccqnec",
+          "amount": 50,
+          "recipient": {
+            "id": "rp_yLnAyVpHbQIqZxwO",
+            "name": "Second recipient",
+            "email": "second_recipient@pagar.me",
+            "document": "15313587000166",
+            "description": "Descrição do recebedor 2",
+            "type": "company",
+            "status": "active",
+            "created_at": "2020-01-02T20:23:17Z",
+            "updated_at": "2020-01-02T20:23:17Z"
+          },
+          "options": {
+            "liable": false,
+            "charge_processing_fee": false,
+            "charge_remainder_fee": false
+          }
+        }
+      ]
+    },
+    "metadata": {
+      "code": "123"
+    }
+  }
+}

@@ -1,3 +1,4 @@
+using System.Globalization;
 using eQuantic.Mapper;
 using eQuantic.Payment.MercadoPago.Payments.Models;
 using eQuantic.Payment.Models;
@@ -23,6 +24,7 @@ public sealed class MercadoPagoPaymentRequestMapper : IMapper<CreateChargeReques
             Description = source.Description,
             ExternalReference = source.ReferenceId,
             Payer = MapPayer(source.Customer),
+            AdditionalInfo = source.CustomerIpAddress is { } ip ? new MercadoPagoAdditionalInfo { IpAddress = ip } : null,
             Metadata = source.Metadata?.ToDictionary(kv => kv.Key, kv => kv.Value),
         };
 
@@ -41,7 +43,7 @@ public sealed class MercadoPagoPaymentRequestMapper : IMapper<CreateChargeReques
 
             case PaymentMethodType.Boleto:
                 request.DateOfExpiration = source.Boleto?.DueDate is { } due
-                    ? new DateTimeOffset(due.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(-3)) // America/Sao_Paulo
+                    ? MercadoPagoConventions.EndOfDay(due)
                     : null;
                 break;
         }
@@ -70,11 +72,19 @@ public sealed class MercadoPagoPaymentRequestMapper : IMapper<CreateChargeReques
                 ? new MercadoPagoPayerAddress
                 {
                     ZipCode = a.ZipCode,
-                    StreetName = a.Line1,
+                    StreetName = a.Street,
+                    StreetNumber = ToStreetNumber(a.Number),
+                    Neighborhood = a.Neighborhood,
                     City = a.City,
                     FederalUnit = a.State,
                 }
                 : null,
         };
     }
+
+    /// <summary>The digits a number starts with, since this API takes a number there: <c>375A</c> is 375, and <c>S/N</c> is none.</summary>
+    private static int? ToStreetNumber(string? number)
+        => int.TryParse(string.Concat((number ?? string.Empty).TakeWhile(char.IsAsciiDigit)), NumberStyles.None, CultureInfo.InvariantCulture, out var value)
+            ? value
+            : null;
 }

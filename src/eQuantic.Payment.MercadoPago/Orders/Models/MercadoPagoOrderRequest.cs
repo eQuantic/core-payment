@@ -14,6 +14,7 @@ public sealed class MercadoPagoOrderRequest
     /// <summary>Total amount as a string, e.g. <c>"150.00"</c>.</summary>
     public string TotalAmount { get; set; } = string.Empty;
 
+    /// <summary>Required. At most 64 characters: letters, digits, hyphens and underscores.</summary>
     public string? ExternalReference { get; set; }
 
     /// <summary><c>automatic</c> (single stage) | <c>manual</c> (staged capture).</summary>
@@ -22,7 +23,6 @@ public sealed class MercadoPagoOrderRequest
     /// <summary><c>automatic</c> | <c>manual</c>.</summary>
     public string? CaptureMode { get; set; }
 
-    public string? Currency { get; set; }
     public string? Description { get; set; }
 
     public MercadoPagoOrderTransactionsRequest Transactions { get; set; } = new();
@@ -39,13 +39,16 @@ public sealed class MercadoPagoOrderPaymentRequest
     public string Amount { get; set; } = string.Empty;
     public MercadoPagoOrderPaymentMethodRequest PaymentMethod { get; set; } = new();
 
-    /// <summary>Absolute expiry (PIX/boleto).</summary>
-    public DateTimeOffset? DateOfExpiration { get; set; }
+    /// <summary>
+    /// How long a PIX or a boleto can be paid, as an ISO 8601 duration: <c>PT45M</c>, <c>P3D</c>. The answer's
+    /// <c>date_of_expiration</c> is the moment it gives.
+    /// </summary>
+    public string? ExpirationTime { get; set; }
 }
 
 public sealed class MercadoPagoOrderPaymentMethodRequest
 {
-    /// <summary><c>pix</c>, <c>bolbradesco</c>, card brand (<c>visa</c>, …).</summary>
+    /// <summary><c>pix</c>, <c>boleto</c>, card brand (<c>visa</c>, …).</summary>
     public string Id { get; set; } = string.Empty;
 
     /// <summary><c>bank_transfer</c> (PIX) | <c>ticket</c> (boleto) | <c>credit_card</c> | <c>debit_card</c>.</summary>
@@ -68,12 +71,35 @@ public sealed class MercadoPagoOrderPayerRequest
     public string? CustomerId { get; set; }
     public MercadoPagoIdentification? Identification { get; set; }
     public MercadoPagoPhone? Phone { get; set; }
-    public MercadoPagoPayerAddress? Address { get; set; }
+    public MercadoPagoOrderAddress? Address { get; set; }
 }
 
-/// <summary>Request body for <c>POST /v1/orders/{id}/refund</c> (omit for full refund).</summary>
+/// <summary>The payer's address, whose fields are not the ones of the Payments API. Required for a boleto.</summary>
+public sealed class MercadoPagoOrderAddress
+{
+    public string? ZipCode { get; set; }
+    public string? StreetName { get; set; }
+    public string? StreetNumber { get; set; }
+    public string? Neighborhood { get; set; }
+
+    /// <summary>UF (e.g. <c>SP</c>).</summary>
+    public string? State { get; set; }
+
+    public string? City { get; set; }
+    public string? Complement { get; set; }
+}
+
+/// <summary>Request body for <c>POST /v1/orders/{id}/refund</c> of part of a payment. A full refund has no body.</summary>
 public sealed class MercadoPagoOrderRefundRequest
 {
-    /// <summary>Partial refund amount as a string; omit for a full refund.</summary>
-    public string? Amount { get; set; }
+    public List<MercadoPagoOrderRefundTransactionRequest> Transactions { get; set; } = [];
+}
+
+public sealed class MercadoPagoOrderRefundTransactionRequest
+{
+    /// <summary>The payment to refund, inside the order: <c>PAY01ABC...</c>.</summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>The amount to refund, as a string.</summary>
+    public string Amount { get; set; } = string.Empty;
 }

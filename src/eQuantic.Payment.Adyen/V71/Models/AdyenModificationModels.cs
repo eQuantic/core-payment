@@ -60,3 +60,12 @@ public sealed class AdyenModificationResponse
     /// <summary>Modification amount, when returned (captures/refunds).</summary>
     public AdyenAmount? Amount { get; set; }
 }
+
+/// <summary>Request body for <c>POST /v71/payments/{pspReference}/reversals</c>, which always reverses the full amount.</summary>
+public sealed class AdyenReversalRequest
+{
+    public string MerchantAccount { get; set; } = string.Empty;
+
+    /// <summary>Your reference for the reversal.</summary>
+    public string? Reference { get; set; }
+}

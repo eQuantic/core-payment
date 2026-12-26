@@ -1,0 +1,8 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-cobrancas/cartao",
+  "status": 200,
+  "call": "cancel",
+  "body": {
+    "code": 200
+  }
+}

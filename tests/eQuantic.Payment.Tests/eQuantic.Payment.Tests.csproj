@@ -25,4 +25,9 @@
     <ProjectReference Include="..\..\src\eQuantic.Payment.Asaas\eQuantic.Payment.Asaas.csproj" />
   </ItemGroup>
 
+  <!-- What each gateway's reference answers, one file per example, with the page it comes from. -->
+  <ItemGroup>
+    <None Include="Answers/**/*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="Answers" />
+  </ItemGroup>
+
 </Project>

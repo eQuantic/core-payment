@@ -1,3 +1,6 @@
+using eQuantic.Payment.Http;
+using System.Text.Json.Serialization;
+
 namespace eQuantic.Payment.MercadoPago.Payments.Models;
 
 // Faithful wire models for the Mercado Pago Payments API responses, mirroring the official reference/SDK 1:1.
@@ -47,6 +50,7 @@ public sealed class MercadoPagoPaymentResponse
     public MercadoPagoPointOfInteraction? PointOfInteraction { get; set; }
     public List<MercadoPagoFeeDetail>? FeeDetails { get; set; }
     public List<MercadoPagoRefundResponse>? Refunds { get; set; }
+    [JsonConverter(typeof(TextDictionaryJsonConverter))]
     public Dictionary<string, string>? Metadata { get; set; }
 }
 

@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using eQuantic.Payment.Http;
 
 namespace eQuantic.Payment.MercadoPago;
@@ -11,12 +10,7 @@ namespace eQuantic.Payment.MercadoPago;
 /// </summary>
 public abstract class MercadoPagoClientBase(HttpClient httpClient) : PaymentHttpClientBase(httpClient)
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        NumberHandling = JsonNumberHandling.AllowReadingFromString,
-    };
+    private static readonly JsonSerializerOptions SerializerOptions = GatewayJson.Options(JsonNamingPolicy.SnakeCaseLower);
 
     protected override JsonSerializerOptions JsonOptions => SerializerOptions;
 

@@ -37,7 +37,15 @@ public sealed class MercadoPagoPaymentRequest
     public DateTimeOffset? DateOfExpiration { get; set; }
 
     public string? StatementDescriptor { get; set; }
+    public MercadoPagoAdditionalInfo? AdditionalInfo { get; set; }
     public Dictionary<string, string>? Metadata { get; set; }
+}
+
+/// <summary>What Mercado Pago passes on to its fraud checks.</summary>
+public sealed class MercadoPagoAdditionalInfo
+{
+    /// <summary>The address the payer's request came from.</summary>
+    public string? IpAddress { get; set; }
 }
 
 public sealed class MercadoPagoPayerRequest
