@@ -22,7 +22,7 @@ internal readonly record struct AddressLine(string Street, string? Number, strin
 
         if (parts.Count < 2)
         {
-            return new AddressLine(line?.Trim() ?? string.Empty, null, null);
+            return new AddressLine(parts.FirstOrDefault() ?? string.Empty, null, null);
         }
 
         var numberAt = IsOnlyANumber(parts[0]) ? 0 : parts.FindIndex(1, IsNumber);

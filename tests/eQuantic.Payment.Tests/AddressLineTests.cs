@@ -14,6 +14,10 @@ public class AddressLineTests
     [InlineData("Avenida Paulista, 1000", "Avenida Paulista", "1000", null)]
     [InlineData("Avenida Paulista, Bela Vista", "Avenida Paulista", null, "Bela Vista")]
     [InlineData("Rua das Flores", "Rua das Flores", null, null)]
+    // Written by code that had no number to put in.
+    [InlineData("Rua das Flores, ", "Rua das Flores", null, null)]
+    [InlineData("Rua das Flores - ", "Rua das Flores", null, null)]
+    [InlineData(" , ", "", null, null)]
     [InlineData("Rua das Flores, s/nº, Centro", "Rua das Flores", "S/N", "Centro")]
     [InlineData("Rua das Flores, SN, Centro", "Rua das Flores", "S/N", "Centro")]
     // A street named after a day, and one whose name has a hyphen.
