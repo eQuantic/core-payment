@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.9.1](https://github.com/eQuantic/core-payment/compare/v1.9.0...v1.9.1) (2026-12-26)
+
+### Bug Fixes
+
+* a charge or refund retried on Pagar.me v5 carries its idempotency key ([99b463d](https://github.com/eQuantic/core-payment/commit/99b463d625b6fe8b91ea5341c93aaaf4dd780ac0))
+
 ## [1.9.0](https://github.com/eQuantic/core-payment/compare/v1.8.1...v1.9.0) (2026-12-26)
 
 ### Features
