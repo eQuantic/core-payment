@@ -10,5 +10,5 @@ internal sealed class PaymentSettings
     public string? Default { get; set; }
 
     /// <summary>Where <see cref="Default"/> is in the configuration, for the message that says it is wrong.</summary>
-    public string DefaultPath { get; set; } = $"{SectionName}:{nameof(Default)}";
+    public string? DefaultPath { get; set; }
 }

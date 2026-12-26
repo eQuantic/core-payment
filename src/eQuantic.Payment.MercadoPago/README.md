@@ -25,12 +25,16 @@ services.AddPayments(payments => payments
 The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("mercadopago")` or as
 the default, and every response names the version that answered.
 
+Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `mercadopago`, in
+`appsettings.json` or in the environment (`eQuanticPayment__Default=mercadopago`), makes it this one. [How the setting
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
 ## Versions
 
-| Option | What it talks to |
-|---|---|
-| `MercadoPagoApiVersion.Payments` (default) | `/v1/payments`: numeric ids, decimal amounts |
-| `MercadoPagoApiVersion.Orders` | `/v1/orders`: string ids, string amounts, its own statuses |
+| Option | In the setting | What it talks to |
+|---|---|---|
+| `MercadoPagoApiVersion.Payments` (default) | `mercadopago@payments` | `/v1/payments`: numeric ids, decimal amounts |
+| `MercadoPagoApiVersion.Orders` | `mercadopago@orders` | `/v1/orders`: string ids, string amounts, its own statuses |
 
 ## Good to know
 

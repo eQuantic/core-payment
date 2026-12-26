@@ -25,11 +25,15 @@ services.AddPayments(payments => payments
 The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("adyen")` or as
 the default, and every response names the version that answered.
 
+Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `adyen`, in
+`appsettings.json` or in the environment (`eQuanticPayment__Default=adyen`), makes it this one. [How the setting
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
 ## Versions
 
-| Option | What it talks to |
-|---|---|
-| `AdyenApiVersion.V71` (default) | Checkout API `/v71`, minor units, `X-API-Key` and the merchant account |
+| Option | In the setting | What it talks to |
+|---|---|---|
+| `AdyenApiVersion.V71` (default) | `adyen@v71` | Checkout API `/v71`, minor units, `X-API-Key` and the merchant account |
 
 ## Good to know
 

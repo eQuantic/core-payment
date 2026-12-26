@@ -24,11 +24,15 @@ services.AddPayments(payments => payments
 The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("asaas")` or as
 the default, and every response names the version that answered.
 
+Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `asaas`, in
+`appsettings.json` or in the environment (`eQuanticPayment__Default=asaas`), makes it this one. [How the setting
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
 ## Versions
 
-| Option | What it talks to |
-|---|---|
-| `AsaasApiVersion.V3` (default) | API v3, decimal amounts, the `access_token` header |
+| Option | In the setting | What it talks to |
+|---|---|---|
+| `AsaasApiVersion.V3` (default) | `asaas@v3` | API v3, decimal amounts, the `access_token` header |
 
 ## Good to know
 

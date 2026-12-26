@@ -28,12 +28,16 @@ services.AddPayments(payments => payments
 The provider then answers through `IPaymentProvider`, from `IPaymentProviderFactory.Get("efi")` or as
 the default, and every response names the version that answered.
 
+Which gateway is the default can be a setting instead of code: `eQuanticPayment:Default` as `efi`, in
+`appsettings.json` or in the environment (`eQuanticPayment__Default=efi`), makes it this one. [How the setting
+works](https://github.com/eQuantic/core-payment/blob/main/src/eQuantic.Payment/README.md#choose-the-gateway-by-configuration).
+
 ## Versions
 
-| Option | What it talks to |
-|---|---|
-| `EfiApiVersion.Pix` (default) | the Central Bank's Pix API: OAuth2 over an mTLS client certificate, decimal-string amounts |
-| `EfiApiVersion.Cobrancas` | boleto and cards: OAuth2, centavos |
+| Option | In the setting | What it talks to |
+|---|---|---|
+| `EfiApiVersion.Pix` (default) | `efi@pix` | the Central Bank's Pix API: OAuth2 over an mTLS client certificate, decimal-string amounts |
+| `EfiApiVersion.Cobrancas` | `efi@cobrancas` | boleto and cards: OAuth2, centavos |
 
 ## Good to know
 
