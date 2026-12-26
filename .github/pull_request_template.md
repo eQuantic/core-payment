@@ -30,6 +30,7 @@ Closes #
 
 - [ ] The branch is `<type>/<slug>`, and the title is `emoji type: description`
 - [ ] The docs the change touches are current: the root README, each package's README, `CLAUDE.md`
+- [ ] The company site, equantic.tech (`../equantic-web`), was searched for what this changes: its pull request is linked above, or the body says what waits for the release, or that nobody outside can observe the change
 - [ ] `docs/LEDGER.md` has its line, citing the issue
 - [ ] The OpenSpec change, if there is one, is linked above, and gets archived in the store once this merges
 - [ ] Copilot's review is requested, and every finding is fixed or answered in its thread
