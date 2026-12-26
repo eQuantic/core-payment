@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.8.0](https://github.com/eQuantic/core-payment/compare/v1.7.0...v1.8.0) (2026-12-26)
+
+### Features
+
+* Stripe's API version 2026-12-16.endive can be pinned ([f202dd9](https://github.com/eQuantic/core-payment/commit/f202dd9610b3105eb0a47562da432211e7185733))
+
 ## [1.7.0](https://github.com/eQuantic/core-payment/compare/v1.6.0...v1.7.0) (2026-12-26)
 
 ### Features
