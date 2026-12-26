@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.9.0](https://github.com/eQuantic/core-payment/compare/v1.8.1...v1.9.0) (2026-12-26)
+
+### Features
+
+* the default gateway is chosen by configuration ([7fe4d08](https://github.com/eQuantic/core-payment/commit/7fe4d08af441325caa4d88981c208c409b2416eb))
+
 ## [1.8.1](https://github.com/eQuantic/core-payment/compare/v1.8.0...v1.8.1) (2026-12-26)
 
 ### Bug Fixes
