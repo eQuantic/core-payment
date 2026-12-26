@@ -1,3 +1,4 @@
+using System.Net;
 using eQuantic.Mapper;
 using eQuantic.Payment.Abstractions;
 using eQuantic.Payment.Efi.Pix.Mapping;
@@ -37,8 +38,18 @@ internal sealed class EfiPixOperations(EfiPixClient client, ProviderInfo info, I
         var cob = mappers.GetMapper<CreateChargeRequest, EfiPixCobRequest>().Map(request)!;
         cob.Chave = pixKey!;
 
-        var txid = Guid.NewGuid().ToString("N"); // 32 alphanumeric chars, within the 26–35 range
+        var txid = EfiPixId.OfCharge(request.IdempotencyKey);
         var result = await client.CreateChargeAsync(txid, cob, cancellationToken).ConfigureAwait(false);
+        if (IsRepeatedId(result))
+        {
+            // This request was already taken: what it made is the answer, unless the key made something else.
+            result = await client.GetChargeAsync(txid, cancellationToken).ConfigureAwait(false);
+            if (result.Data is { } first ? !IsSameCharge(cob, first) : IsNotFound(result))
+            {
+                return ReusedIdempotencyKey.Refuse<Charge>(info, "charge", result.RawBody);
+            }
+        }
+
         if (!result.IsSuccess || result.Data is null)
         {
             return PaymentResponse<Charge>.Fail(info, EfiErrorMapper.ToError(result), result.RawBody);
@@ -92,15 +103,38 @@ internal sealed class EfiPixOperations(EfiPixClient client, ProviderInfo info, I
 
         var amount = (request.Amount?.Amount ?? EfiPixChargeMapper.ParseAmount(received.Valor));
         var body = new EfiPixDevolucaoRequest { Valor = amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) };
-        var refundId = Guid.NewGuid().ToString("N");
+        var refundId = EfiPixId.OfRefund(request.IdempotencyKey);
+
+        // A retry finds its refund in the charge. Sent again, a whole one could be refused for exceeding the payment
+        // before Efí looks at its id.
+        if (received.Devolucoes?.FirstOrDefault(refund => refund.Id == refundId) is { } listed)
+        {
+            return IsSameAmount(listed.Valor, body.Valor)
+                ? Refunded(request, listed, chargeResult.RawBody)
+                : ReusedIdempotencyKey.Refuse<Refund>(info, "refund", chargeResult.RawBody);
+        }
 
         var result = await client.CreateRefundAsync(e2eId, refundId, body, cancellationToken).ConfigureAwait(false);
+        if (IsRepeatedId(result))
+        {
+            result = await client.GetRefundAsync(e2eId, refundId, cancellationToken).ConfigureAwait(false);
+            if (result.Data is { } first ? !IsSameAmount(first.Valor, body.Valor) : IsNotFound(result))
+            {
+                return ReusedIdempotencyKey.Refuse<Refund>(info, "refund", result.RawBody);
+            }
+        }
+
         if (!result.IsSuccess || result.Data is null)
         {
             return PaymentResponse<Refund>.Fail(info, EfiErrorMapper.ToError(result), result.RawBody);
         }
 
-        var refund = mappers.GetMapper<EfiPixDevolucao, Refund>().Map(result.Data)!;
+        return Refunded(request, result.Data, result.RawBody);
+    }
+
+    private PaymentResponse<Refund> Refunded(RefundRequest request, EfiPixDevolucao made, string? rawBody)
+    {
+        var refund = mappers.GetMapper<EfiPixDevolucao, Refund>().Map(made)!;
         return PaymentResponse<Refund>.Ok(info, new Refund
         {
             Id = refund.Id,
@@ -109,6 +143,33 @@ internal sealed class EfiPixOperations(EfiPixClient client, ProviderInfo info, I
             Status = refund.Status,
             ProviderStatus = refund.ProviderStatus,
             CreatedAt = refund.CreatedAt,
-        }, result.RawBody);
+        }, rawBody);
     }
+
+    /// <summary>
+    /// Efí refuses an id already used with 409, whether the request is the same or not. An id with no key behind it is
+    /// random, so there it can only be this same request, sent again on the way.
+    /// </summary>
+    private static bool IsRepeatedId<T>(ApiResult<T> result) => result.StatusCode == (int)HttpStatusCode.Conflict;
+
+    /// <summary>The id is used, and not here: on another payment, or by another account of the same company.</summary>
+    private static bool IsNotFound<T>(ApiResult<T> result)
+        => EfiErrorMapper.ToError(result).Code is "cobranca_nao_encontrada" or "devolucao_nao_encontrada";
+
+    /// <summary>
+    /// Whether <paramref name="made"/> is what <paramref name="asked"/> asks for, in all that came in the request. The
+    /// receiver's Pix key is the registration's: changed between a try and its retry, the request is still the same.
+    /// </summary>
+    private static bool IsSameCharge(EfiPixCobRequest asked, EfiPixCobResponse made)
+        => IsSameAmount(made.Valor?.Original, asked.Valor.Original)
+            && made.Calendario?.Expiracao == asked.Calendario.Expiracao
+            && IsSameText(made.Devedor?.Cpf, asked.Devedor?.Cpf)
+            && IsSameText(made.Devedor?.Cnpj, asked.Devedor?.Cnpj)
+            && IsSameText(made.Devedor?.Nome, asked.Devedor?.Nome)
+            && IsSameText(made.SolicitacaoPagador, asked.SolicitacaoPagador);
+
+    private static bool IsSameAmount(string? one, string? other) => EfiPixChargeMapper.ParseAmount(one) == EfiPixChargeMapper.ParseAmount(other);
+
+    private static bool IsSameText(string? one, string? other)
+        => string.Equals((one ?? string.Empty).Trim(), (other ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase);
 }

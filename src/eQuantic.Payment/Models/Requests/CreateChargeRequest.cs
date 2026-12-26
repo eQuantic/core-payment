@@ -71,8 +71,8 @@ public sealed class CreateChargeRequest
     /// instead of acting twice. One key per operation: derive it from your own id for the attempt and the
     /// operation (<c>attempt-42:create</c>, <c>attempt-42:refund</c>), and reuse it only to retry that same
     /// request, since a gateway refuses a key reused with other parameters: a retry sends the same request,
-    /// <see cref="AttemptedAt"/> included. At most 64 characters. Gateways without idempotency keys ignore it, and
-    /// those that need one send a fresh key when it is omitted.
+    /// <see cref="AttemptedAt"/> included. At most 64 characters. Gateways with no way to recognize a retry ignore
+    /// it, and those that need a key send a fresh one when it is omitted.
     /// </summary>
     public string? IdempotencyKey { get; init; }
 

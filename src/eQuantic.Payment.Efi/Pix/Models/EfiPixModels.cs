@@ -49,6 +49,7 @@ public sealed class EfiPixCobResponse
     public EfiPixDevedor? Devedor { get; set; }
     public EfiPixValor? Valor { get; set; }
     public string? Chave { get; set; }
+    public string? SolicitacaoPagador { get; set; }
 
     /// <summary>PIX "copia e cola" (BR Code payload).</summary>
     public string? PixCopiaECola { get; set; }

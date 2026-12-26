@@ -79,11 +79,8 @@ public class GatewayContractTests
 
             var response = await contract.Build(gateway).Charges.CreateAsync(Charge(method, optional), CancellationToken.None);
 
-            return [.. gateway.Sent.Select(sent => $"{sent.Method} {WithoutEfisOwnId(sent.Path)} {sent.Body}"), $"{response.Success} {response.Error?.Code} {response.Error?.Message}"];
+            return [.. gateway.Sent.Select(sent => $"{sent.Method} {sent.Path} {sent.Body}"), $"{response.Success} {response.Error?.Code} {response.Error?.Message}"];
         }
-
-        // Efí's Pix is created at an address with an id made for each call.
-        static string WithoutEfisOwnId(string path) => path.StartsWith("/v2/cob/", StringComparison.Ordinal) ? "/v2/cob/*" : path;
 
         static CreateChargeRequest Charge(PaymentMethodType method, string? optional) => new()
         {

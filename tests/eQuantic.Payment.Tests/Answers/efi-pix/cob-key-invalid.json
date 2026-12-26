@@ -1,0 +1,9 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-pix/cobrancas-imediatas",
+  "status": 400,
+  "call": "create",
+  "body": {
+    "nome": "chave_invalida",
+    "mensagem": "A chave informada não faz referência à conta Efí autenticada"
+  }
+}

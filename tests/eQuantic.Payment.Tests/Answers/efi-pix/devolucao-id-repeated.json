@@ -1,0 +1,9 @@
+{
+  "page": "https://dev.efipay.com.br/docs/api-pix/gestao-de-pix",
+  "status": 409,
+  "call": "refund",
+  "body": {
+    "nome": "devolucao_id_duplicado",
+    "mensagem": "O id informado já foi utilizado em outra devolução"
+  }
+}
