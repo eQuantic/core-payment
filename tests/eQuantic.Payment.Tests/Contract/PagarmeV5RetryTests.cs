@@ -28,10 +28,7 @@ public class PagarmeV5RetryTests() : GatewayTest("pagarme@v5")
     private static readonly DocumentedAnswer Conflict = DocumentedAnswer.Refusal(409);
 
     /// <summary>The order Pagar.me makes of <see cref="TestCharge"/>'s Pix: what its reference shows, for what was asked.</summary>
-    private static DocumentedAnswer Order => Answer("pagarme-v5/order-pix")
-        .With("amount", 15000)
-        .With("code", "order-9")
-        .With("customer.email", "buyer@example.com");
+    private static DocumentedAnswer Order => TestCharge.PagarmeOrder("order-pix");
 
     private static DocumentedAnswer Captured => Answer("pagarme-v5/charge-captured").With("id", Id).With("amount", 15000).With("paid_amount", 15000);
 

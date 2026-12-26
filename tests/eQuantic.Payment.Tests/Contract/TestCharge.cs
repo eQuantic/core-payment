@@ -1,5 +1,6 @@
 using eQuantic.Payment.Models;
 using eQuantic.Payment.Models.Requests;
+using eQuantic.Payment.Tests.Fakes;
 
 namespace eQuantic.Payment.Tests.Contract;
 
@@ -81,4 +82,13 @@ internal static class TestCharge
             AttemptedAt = AttemptedAt,
             Capture = capture,
         };
+
+    /// <summary>
+    /// The order Pagar.me v5 makes of <see cref="Of"/>. The page of its reference shows the order of another request, and
+    /// an answer that is not to the charge asked is one its key was used for before.
+    /// </summary>
+    public static DocumentedAnswer PagarmeOrder(string answer) => DocumentedAnswer.Read($"pagarme-v5/{answer}")
+        .With("amount", Of(PaymentMethodType.Pix).Amount.AmountInCents)
+        .With("code", Of(PaymentMethodType.Pix).ReferenceId)
+        .With("customer.email", Customer().Email);
 }

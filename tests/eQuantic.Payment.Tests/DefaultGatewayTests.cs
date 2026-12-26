@@ -53,7 +53,7 @@ public sealed class DefaultGatewayTests : IDisposable
     public async Task The_setting_alone_moves_the_same_code_from_one_gateway_to_another()
     {
         var gateway = new DocumentedGateway()
-            .On("POST", "/core/v5/orders", DocumentedAnswer.Read("pagarme-v5/order-pix"))
+            .On("POST", "/core/v5/orders", TestCharge.PagarmeOrder("order-pix"))
             .On("POST", "/v1/payment_intents", DocumentedAnswer.Read("stripe/payment-intent-pix"));
 
         foreach (var (setting, answers, path) in new[]
@@ -77,7 +77,7 @@ public sealed class DefaultGatewayTests : IDisposable
     public async Task A_charge_made_before_the_switch_is_refunded_where_it_was_made()
     {
         var gateway = new DocumentedGateway()
-            .On("POST", "/core/v5/orders", DocumentedAnswer.Read("pagarme-v5/order-pix"))
+            .On("POST", "/core/v5/orders", TestCharge.PagarmeOrder("order-pix"))
             .On("DELETE", "/core/v5/charges/*", DocumentedAnswer.Read("pagarme-v5/charge-canceled"));
         SettingsFile("pagarme");
         PaymentResponse<Charge> charge;
