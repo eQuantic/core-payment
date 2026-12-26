@@ -23,6 +23,7 @@ public static class StripeDefaults
         StripeApiVersion.V2024_06_20 => "2024-06-20",
         StripeApiVersion.V2025_04_30_Basil => "2025-04-30.basil",
         StripeApiVersion.V2026_09_30_Endive => "2026-09-30.endive",
+        StripeApiVersion.V2026_12_16_Endive => "2026-12-16.endive",
         _ => throw new ArgumentOutOfRangeException(nameof(version)),
     };
 
@@ -34,7 +35,7 @@ public static class StripeDefaults
     internal static string PaymentMethodTypesField(StripeApiVersion version) => version switch
     {
         StripeApiVersion.V2024_06_20 or StripeApiVersion.V2025_04_30_Basil => "payment_method_types[]",
-        StripeApiVersion.V2026_09_30_Endive => "allowed_payment_method_types[]",
+        StripeApiVersion.V2026_09_30_Endive or StripeApiVersion.V2026_12_16_Endive => "allowed_payment_method_types[]",
         _ => throw new ArgumentOutOfRangeException(nameof(version)),
     };
 

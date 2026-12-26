@@ -15,3 +15,4 @@ release holds is in [`CHANGELOG.md`](../CHANGELOG.md).
 - 2026-11-01 · Releases reach nuget.org through Trusted Publishing, after the organization's long-lived NuGet key expired with 1.4.0 tagged and unpublished, and a tag already cut can be published again by hand (#18)
 - 2026-11-05 · MB WAY and Multibanco, in EUR, through Stripe at every pinned version, refused by every other provider, and a verified notification carries the PaymentIntent it is about as a charge, released as 1.5.0 (#21)
 - 2026-11-05 · A card charge through Stripe can be confirmed in the customer's browser, with the Payment Element: created unconfirmed with no card, it comes back pending with its client secret, which every PaymentIntent's and notification's raw body now has redacted (#23)
+- 2026-12-26 · Stripe's API version `2026-12-16.endive` can be pinned: it takes the requests `2026-09-30.endive` takes, each version checked against its own schema in stripe-mock (#35)

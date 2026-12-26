@@ -315,6 +315,7 @@ public class StripeMbWayMultibancoTests
     [InlineData(StripeApiVersion.V2024_06_20, "payment_method_types[]")]
     [InlineData(StripeApiVersion.V2025_04_30_Basil, "payment_method_types[]")]
     [InlineData(StripeApiVersion.V2026_09_30_Endive, "allowed_payment_method_types[]")]
+    [InlineData(StripeApiVersion.V2026_12_16_Endive, "allowed_payment_method_types[]")]
     public async Task Each_version_names_the_method_in_its_own_field(StripeApiVersion version, string field)
     {
         foreach (var (request, type) in new[] { (MbWay(Money.Eur(25.00m)), "mb_way"), (Multibanco(Money.Eur(99.00m)), "multibanco") })

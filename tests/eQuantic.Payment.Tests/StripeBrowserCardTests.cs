@@ -183,6 +183,7 @@ public class StripeBrowserCardTests
     [InlineData(StripeApiVersion.V2024_06_20, "payment_method_types[]")]
     [InlineData(StripeApiVersion.V2025_04_30_Basil, "payment_method_types[]")]
     [InlineData(StripeApiVersion.V2026_09_30_Endive, "allowed_payment_method_types[]")]
+    [InlineData(StripeApiVersion.V2026_12_16_Endive, "allowed_payment_method_types[]")]
     public async Task At_every_version_the_browser_charge_names_card_in_the_versions_field_and_differs_in_nothing_else(StripeApiVersion version, string field)
     {
         var basil = await FormAsync(StripeIntents.BrowserCardCharge());
@@ -197,6 +198,7 @@ public class StripeBrowserCardTests
     [InlineData(StripeApiVersion.V2024_06_20)]
     [InlineData(StripeApiVersion.V2025_04_30_Basil)]
     [InlineData(StripeApiVersion.V2026_09_30_Endive)]
+    [InlineData(StripeApiVersion.V2026_12_16_Endive)]
     public async Task The_charge_comes_back_pending_with_its_client_secret_for_the_browser(StripeApiVersion version)
     {
         var (provider, handler) = CreateProvider(version);

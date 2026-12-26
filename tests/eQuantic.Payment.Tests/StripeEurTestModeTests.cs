@@ -16,7 +16,7 @@ namespace eQuantic.Payment.Tests;
 
 /// <summary>
 /// MB WAY, Multibanco and a card the browser confirms, in Stripe's test mode, in an account that takes them
-/// (<see cref="StripeEurTestMode"/>), at Basil, the default, and at Endive. The phone numbers are Stripe's test
+/// (<see cref="StripeEurTestMode"/>), at Basil, the default, and at each Endive version. The phone numbers are Stripe's test
 /// values: one ending in 6 is declined by the customer, one ending in 5 expires unanswered, and any other is approved
 /// at once. The card is confirmed as Stripe.js would confirm it, with Stripe's test payment methods.
 /// </summary>
@@ -104,6 +104,7 @@ public class StripeEurTestModeTests
     [StripeEurTestModeTheory]
     [InlineData(StripeApiVersion.V2025_04_30_Basil)]
     [InlineData(StripeApiVersion.V2026_09_30_Endive)]
+    [InlineData(StripeApiVersion.V2026_12_16_Endive)]
     public async Task An_MB_WAY_payment_the_customer_approves_is_paid_and_its_event_carries_the_charge(StripeApiVersion version)
     {
         var stripe = Stripe(version);
@@ -129,6 +130,7 @@ public class StripeEurTestModeTests
     [StripeEurTestModeTheory]
     [InlineData(StripeApiVersion.V2025_04_30_Basil)]
     [InlineData(StripeApiVersion.V2026_09_30_Endive)]
+    [InlineData(StripeApiVersion.V2026_12_16_Endive)]
     public async Task An_MB_WAY_payment_the_customer_declines_fails_and_its_event_says_so(StripeApiVersion version)
     {
         var stripe = Stripe(version);
@@ -148,6 +150,7 @@ public class StripeEurTestModeTests
     [StripeEurTestModeTheory]
     [InlineData(StripeApiVersion.V2025_04_30_Basil)]
     [InlineData(StripeApiVersion.V2026_09_30_Endive)]
+    [InlineData(StripeApiVersion.V2026_12_16_Endive)]
     public async Task An_MB_WAY_payment_left_unanswered_expires(StripeApiVersion version)
     {
         var stripe = Stripe(version);
@@ -161,6 +164,7 @@ public class StripeEurTestModeTests
     [StripeEurTestModeTheory]
     [InlineData(StripeApiVersion.V2025_04_30_Basil)]
     [InlineData(StripeApiVersion.V2026_09_30_Endive)]
+    [InlineData(StripeApiVersion.V2026_12_16_Endive)]
     public async Task A_Multibanco_voucher_is_issued_with_its_entity_reference_and_page(StripeApiVersion version)
     {
         var response = await Stripe(version).Charges.CreateAsync(new CreateChargeRequest
@@ -198,6 +202,7 @@ public class StripeEurTestModeTests
     [StripeEurTestModeTheory]
     [InlineData(StripeApiVersion.V2025_04_30_Basil)]
     [InlineData(StripeApiVersion.V2026_09_30_Endive)]
+    [InlineData(StripeApiVersion.V2026_12_16_Endive)]
     public async Task A_card_the_browser_confirms_is_created_with_its_client_secret_and_is_paid_once_confirmed(StripeApiVersion version)
     {
         var stripe = Stripe(version);
@@ -235,6 +240,7 @@ public class StripeEurTestModeTests
     [StripeEurTestModeTheory]
     [InlineData(StripeApiVersion.V2025_04_30_Basil)]
     [InlineData(StripeApiVersion.V2026_09_30_Endive)]
+    [InlineData(StripeApiVersion.V2026_12_16_Endive)]
     public async Task A_card_the_browser_confirms_stays_pending_while_the_customer_authenticates_with_3D_Secure(StripeApiVersion version)
     {
         var stripe = Stripe(version);
