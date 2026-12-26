@@ -163,11 +163,14 @@ public class EfiPixRetryTests() : GatewayTest("efi@pix")
     }
 
     /// <summary>It may be the first try, not there to read yet: nothing says the key was reused.</summary>
-    [Fact]
-    public async Task An_id_used_and_not_found_is_what_Efi_said_of_it()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_id_used_and_not_found_is_what_Efi_said_of_it(bool asTheCentralBankSaysIt)
     {
-        Repeated(Answer("efi-pix/cob-not-found"));
-        RefundRepeated(Answer("efi-pix/devolucao-not-found"));
+        var problem = DocumentedAnswer.Refusal(404) with { Body = """{ "type": "https://pix.bcb.gov.br/api/v2/error/NaoEncontrado", "title": "Não Encontrado", "status": 404 }""" };
+        Repeated(asTheCentralBankSaysIt ? problem : Answer("efi-pix/cob-not-found"));
+        RefundRepeated(asTheCentralBankSaysIt ? problem : Answer("efi-pix/devolucao-not-found"));
 
         var charge = await Create(TestCharge.Of(PaymentMethodType.Pix));
         var refund = await Refund(500);

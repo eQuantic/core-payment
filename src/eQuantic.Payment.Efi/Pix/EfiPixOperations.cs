@@ -162,7 +162,8 @@ internal sealed class EfiPixOperations(EfiPixClient client, ProviderInfo info, I
     /// key was reused: a consumer told so would send a new key, and could charge twice.
     /// </summary>
     private static bool IsNotFound<T>(ApiResult<T> result)
-        => EfiErrorMapper.ToError(result).Code is "cobranca_nao_encontrada" or "devolucao_nao_encontrada";
+        => result.StatusCode == (int)HttpStatusCode.NotFound
+            || EfiErrorMapper.ToError(result).Code is "cobranca_nao_encontrada" or "devolucao_nao_encontrada";
 
     /// <summary>
     /// Whether <paramref name="made"/> is what <paramref name="asked"/> asks for, in all that came in the request. The
